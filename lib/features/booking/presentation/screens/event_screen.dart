@@ -1,0 +1,529 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:stageseat/app/theme/app_colors.dart';
+import 'package:stageseat/core/utils/currency_formatter.dart';
+import 'package:stageseat/features/booking/presentation/providers/venue_providers.dart';
+import 'package:stageseat/features/booking/presentation/screens/seat_map_screen.dart';
+import 'package:stageseat/features/booking/presentation/widgets/event_hero_stage.dart';
+import 'package:stageseat/features/venue/domain/entities/seat_tier.dart';
+
+class EventScreen extends ConsumerWidget {
+  const EventScreen({super.key});
+
+  void _openSeatMap(BuildContext context, WidgetRef ref, {SeatTier? initialTier}) {
+    if (initialTier != null) {
+      final notifier = ref.read(bookingProvider.notifier);
+      final current = ref.read(bookingProvider).activeTierFilter;
+      if (current != initialTier) {
+        notifier.setTierFilter(initialTier);
+      }
+    }
+    Navigator.of(context).push(
+      PageRouteBuilder<void>(
+        transitionDuration: const Duration(milliseconds: 340),
+        reverseTransitionDuration: const Duration(milliseconds: 260),
+        pageBuilder: (_, __, ___) => const SeatMapScreen(),
+        transitionsBuilder: (_, animation, __, child) {
+          final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0, 0.04),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    // Trigger venue preload immediately without blocking UI render.
+    final meta = ref.watch(bookingProvider.select((s) => s.meta));
+    final priceByTier = ref.watch(bookingProvider.select((s) => s.priceByTier));
+    final availableCount = ref.watch(bookingProvider.select((s) => s.availableCount));
+    final totalSeats = ref.watch(bookingProvider.select((s) => s.totalSeatCount));
+    final showPerf = ref.watch(performanceOverlayProvider);
+
+    return Scaffold(
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          final isTablet = constraints.maxWidth >= 840;
+
+          return CustomScrollView(
+            slivers: [
+              SliverToBoxAdapter(
+                child: Stack(
+                  children: [
+                    EventHeroStage(height: isTablet ? 290 : 250),
+                    SafeArea(
+                      bottom: false,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                        child: Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 11,
+                                vertical: 6,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface.withValues(alpha: 0.78),
+                                borderRadius: BorderRadius.circular(20),
+                                border: Border.all(color: AppColors.border),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.graphic_eq_rounded,
+                                    size: 15,
+                                    color: AppColors.stageGold,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'STAGESEAT',
+                                    style: TextStyle(
+                                      color: AppColors.textPrimary,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                      letterSpacing: 1.8,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Spacer(),
+                            // Subtle toggle for profile-mode performance overlay recording
+                            Tooltip(
+                              message: showPerf
+                                  ? 'Hide Performance Overlay'
+                                  : 'Show Performance Overlay',
+                              child: InkWell(
+                                onTap: () => ref
+                                    .read(performanceOverlayProvider.notifier)
+                                    .state = !showPerf,
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 6,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: showPerf
+                                        ? AppColors.accent.withValues(alpha: 0.2)
+                                        : AppColors.surface.withValues(alpha: 0.72),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(
+                                      color: showPerf ? AppColors.accent : AppColors.border,
+                                    ),
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.speed_rounded,
+                                        size: 14,
+                                        color: showPerf
+                                            ? AppColors.accent
+                                            : AppColors.textSecondary,
+                                      ),
+                                      const SizedBox(width: 4),
+                                      Text(
+                                        'FPS',
+                                        style: TextStyle(
+                                          color: showPerf
+                                              ? AppColors.accent
+                                              : AppColors.textSecondary,
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w700,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      left: 20,
+                      right: 20,
+                      bottom: 14,
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 960),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              _LiveDemandPill(
+                                availableCount: availableCount,
+                                totalSeats: totalSeats,
+                              ),
+                              const SizedBox(height: 10),
+                              Text(
+                                meta.displayEventName,
+                                style: Theme.of(context).textTheme.displaySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              SliverToBoxAdapter(
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 960),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 6, 20, 36),
+                      child: isTablet
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  flex: 11,
+                                  child: _EventOverviewColumn(
+                                    venueName: meta.displayVenueName,
+                                    maxSeats: meta.maxSeatsPerOrder,
+                                    onBookPressed: () => _openSeatMap(context, ref),
+                                  ),
+                                ),
+                                const SizedBox(width: 24),
+                                Expanded(
+                                  flex: 10,
+                                  child: _TierPricingSection(
+                                    priceByTier: priceByTier,
+                                    onSelectTier: (tier) =>
+                                        _openSeatMap(context, ref, initialTier: tier),
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                _EventOverviewColumn(
+                                  venueName: meta.displayVenueName,
+                                  maxSeats: meta.maxSeatsPerOrder,
+                                  onBookPressed: () => _openSeatMap(context, ref),
+                                ),
+                                const SizedBox(height: 24),
+                                _TierPricingSection(
+                                  priceByTier: priceByTier,
+                                  onSelectTier: (tier) =>
+                                      _openSeatMap(context, ref, initialTier: tier),
+                                ),
+                              ],
+                            ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _LiveDemandPill extends StatelessWidget {
+  const _LiveDemandPill({
+    required this.availableCount,
+    required this.totalSeats,
+  });
+
+  final int availableCount;
+  final int totalSeats;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceElevated.withValues(alpha: 0.9),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.selected.withValues(alpha: 0.45)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: const BoxDecoration(
+              color: AppColors.selected,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              'LIVE DEMAND · $availableCount of $totalSeats seats open',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.4,
+                fontFeatures: [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EventOverviewColumn extends StatelessWidget {
+  const _EventOverviewColumn({
+    required this.venueName,
+    required this.maxSeats,
+    required this.onBookPressed,
+  });
+
+  final String venueName;
+  final int maxSeats;
+  final VoidCallback onBookPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'An electric night of contemporary Bangla rock, orchestral fusion, and live arena visuals under one roof.',
+          style: TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 14.5,
+            height: 1.5,
+          ),
+        ),
+        const SizedBox(height: 18),
+
+        // Quick info cards
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.borderSubtle),
+          ),
+          child: Column(
+            children: [
+              _InfoRow(
+                icon: Icons.calendar_today_rounded,
+                title: 'Friday, 12 February 2027',
+                subtitle: 'Doors 5:30 PM · Showtime 7:00 PM BST',
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1, color: AppColors.borderSubtle),
+              ),
+              _InfoRow(
+                icon: Icons.location_on_rounded,
+                title: venueName,
+                subtitle: '9 sections · 2,880 seats · 30 accessible spots',
+              ),
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 10),
+                child: Divider(height: 1, color: AppColors.borderSubtle),
+              ),
+              _InfoRow(
+                icon: Icons.visibility_rounded,
+                title: 'Live Stage Sightline Preview',
+                subtitle: 'Hold any seat on the map to preview stage angle & acoustics',
+                accent: AppColors.accent,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        SizedBox(
+          height: 54,
+          child: ElevatedButton.icon(
+            key: const ValueKey('select_seats_cta'),
+            onPressed: onBookPressed,
+            icon: const Icon(Icons.event_seat_rounded, size: 20),
+            label: Text('Select Your Seats (Up to $maxSeats)'),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    this.accent = AppColors.stageGold,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color accent;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: accent.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(11),
+          ),
+          child: Icon(icon, size: 19, color: accent),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: AppColors.textPrimary,
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                subtitle,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _TierPricingSection extends StatelessWidget {
+  const _TierPricingSection({
+    required this.priceByTier,
+    required this.onSelectTier,
+  });
+
+  final Map<SeatTier, int> priceByTier;
+  final ValueChanged<SeatTier> onSelectTier;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Seating Tiers',
+                style: Theme.of(context).textTheme.titleMedium,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const SizedBox(width: 8),
+            const Flexible(
+              child: Text(
+                'Tap to spotlight',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        for (final tier in SeatTier.values) ...[
+          InkWell(
+            onTap: () => onSelectTier(tier),
+            borderRadius: BorderRadius.circular(14),
+            child: Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: AppColors.forTier(tier).withValues(alpha: 0.28),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 12,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: AppColors.forTier(tier),
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          tier.label,
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          tier.tagline,
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Text(
+                    CurrencyFormatter.formatBdt(priceByTier[tier] ?? 0),
+                    style: TextStyle(
+                      color: AppColors.forTier(tier),
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                  const SizedBox(width: 6),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    size: 18,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
