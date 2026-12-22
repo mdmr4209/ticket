@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
-import 'package:stageseat/features/booking/presentation/providers/booking_state.dart';
+import 'package:stageseat/features/booking/presentation/cubit/booking_state.dart';
 
 /// Non-blocking empathetic conflict recovery banner shown whenever another
 /// buyer purchases one of the user's selected seats.

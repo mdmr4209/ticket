@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
-import 'package:stageseat/features/booking/presentation/providers/booking_state.dart';
+import 'package:stageseat/features/booking/presentation/cubit/booking_state.dart';
 import 'package:stageseat/features/venue/domain/entities/seat.dart';
 
 /// Draggable bottom sheet for phones: always starts tucked compactly at the

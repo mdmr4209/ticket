@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
-import 'package:stageseat/features/booking/presentation/providers/booking_notifier.dart';
-import 'package:stageseat/features/booking/presentation/providers/booking_state.dart';
-import 'package:stageseat/features/booking/presentation/providers/venue_providers.dart';
+import 'package:stageseat/features/booking/presentation/cubit/booking_cubit.dart';
+import 'package:stageseat/features/booking/presentation/cubit/booking_state.dart';
+import 'package:stageseat/features/booking/presentation/cubit/performance_overlay_cubit.dart';
 import 'package:stageseat/features/booking/presentation/screens/checkout_screen.dart';
 import 'package:stageseat/features/booking/presentation/widgets/conflict_recovery_banner.dart';
 import 'package:stageseat/features/booking/presentation/widgets/order_summary_panel.dart';
@@ -13,15 +13,21 @@ import 'package:stageseat/features/booking/presentation/widgets/stage_sightline_
 import 'package:stageseat/features/booking/presentation/widgets/tier_legend_bar.dart';
 import 'package:stageseat/features/venue/domain/entities/seat.dart';
 import 'package:stageseat/features/venue/domain/entities/seat_status.dart';
+import 'package:stageseat/features/venue/domain/entities/seat_tier.dart';
+import 'package:stageseat/features/venue/domain/entities/stage_sightline.dart';
+import 'package:stageseat/features/venue/domain/entities/venue.dart';
 
-class SeatMapScreen extends ConsumerStatefulWidget {
+/// Interactive Seat Map screen using granular `BlocSelector` scoping so live
+/// demand ticks (every 2–4s) repaint ONLY the seat CustomPainter and the tiny
+/// "open" counter pill — zero rebuilds of the map viewport or order panel.
+class SeatMapScreen extends StatefulWidget {
   const SeatMapScreen({super.key});
 
   @override
-  ConsumerState<SeatMapScreen> createState() => _SeatMapScreenState();
+  State<SeatMapScreen> createState() => _SeatMapScreenState();
 }
 
-class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
+class _SeatMapScreenState extends State<SeatMapScreen> {
   static const double _phoneCollapsedSheetHeight = 108.0;
 
   final SeatMapCameraController _cameraController = SeatMapCameraController();
@@ -45,17 +51,16 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
   }
 
   void _onSeatTap(int seatIndex) {
-    final notifier = ref.read(bookingProvider.notifier);
-    final outcome = notifier.toggleSeatByIndex(seatIndex);
+    final outcome = context.read<BookingCubit>().toggleSeatByIndex(seatIndex);
     if (outcome == SeatTapOutcome.limitReached) {
       HapticFeedback.heavyImpact();
     }
   }
 
   void _onSeatLongPress(int seatIndex) {
-    final notifier = ref.read(bookingProvider.notifier);
-    notifier.inspectSightlineForSeat(seatIndex);
-    final seats = ref.read(seatRenderStoreProvider).seats;
+    final cubit = context.read<BookingCubit>();
+    cubit.inspectSightlineForSeat(seatIndex);
+    final seats = cubit.renderStore.seats;
     if (seatIndex >= 0 && seatIndex < seats.length) {
       final seat = seats[seatIndex];
       _cameraController.focusOnPoint(Offset(seat.x, seat.y), targetScale: 2.6);
@@ -64,28 +69,32 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
 
   void _inspectSeat(Seat seat) {
     _collapsePhoneSheet();
-    ref.read(bookingProvider.notifier).inspectSightlineForSeat(seat.index);
+    context.read<BookingCubit>().inspectSightlineForSeat(seat.index);
     _cameraController.focusOnPoint(Offset(seat.x, seat.y), targetScale: 3.0);
   }
 
   void _cycleSelectedSightline() {
-    final state = ref.read(bookingProvider);
+    final state = context.read<BookingCubit>().state;
     if (state.selectedSeats.length <= 1) return;
     final currentIdx = state.focusedSightline?.seat.index;
     final pos = state.selectedSeats.indexWhere((s) => s.index == currentIdx);
-    final nextSeat = state.selectedSeats[(pos + 1) % state.selectedSeats.length];
+    final nextSeat =
+        state.selectedSeats[(pos + 1) % state.selectedSeats.length];
     _inspectSeat(nextSeat);
   }
 
   void _findSeatsTogether(int count) {
-    final picked = ref.read(bookingProvider.notifier).pickBestSeatsTogether(count);
+    final picked =
+        context.read<BookingCubit>().pickBestSeatsTogether(count);
     if (picked.isNotEmpty) {
       HapticFeedback.mediumImpact();
       _collapsePhoneSheet();
       final minX = picked.first.x;
       final maxX = picked.last.x;
       final y = picked.first.y;
-      _cameraController.focusOnRect(Rect.fromLTRB(minX - 24, y - 24, maxX + 24, y + 24));
+      _cameraController.focusOnRect(
+        Rect.fromLTRB(minX - 24, y - 24, maxX + 24, y + 24),
+      );
     }
   }
 
@@ -105,16 +114,20 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
 
   void _acceptConflictRecovery() {
     HapticFeedback.mediumImpact();
-    final swapped = ref.read(bookingProvider.notifier).acceptConflictRecovery();
+    final swapped = context.read<BookingCubit>().acceptConflictRecovery();
     if (swapped != null) {
-      _cameraController.focusOnPoint(Offset(swapped.x, swapped.y), targetScale: 3.2);
+      _cameraController.focusOnPoint(
+        Offset(swapped.x, swapped.y),
+        targetScale: 3.2,
+      );
     }
   }
 
   void _jumpToZone(String prefix) {
-    final venue = ref.read(seatRenderStoreProvider).venue;
+    final venue = context.read<BookingCubit>().renderStore.venue;
     if (venue == null) return;
-    final matching = venue.sections.where((s) => s.id.startsWith(prefix)).toList();
+    final matching =
+        venue.sections.where((s) => s.id.startsWith(prefix)).toList();
     if (matching.isEmpty) return;
     var union = matching.first.bounds;
     for (final s in matching.skip(1)) {
@@ -130,6 +143,9 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
   }
 
   void _openLiveDemandSheet() {
+    final bookingCubit = context.read<BookingCubit>();
+    final perfCubit = context.read<PerformanceOverlayCubit>();
+
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
@@ -137,116 +153,134 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
         borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
       ),
       builder: (sheetContext) {
-        return Consumer(
-          builder: (context, ref, _) {
-            final state = ref.watch(bookingProvider);
-            final showPerf = ref.watch(performanceOverlayProvider);
-            final notifier = ref.read(bookingProvider.notifier);
-
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: AppColors.border,
-                          borderRadius: BorderRadius.circular(2),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    Row(
-                      children: [
-                        const Icon(Icons.sensors_rounded, color: AppColors.selected, size: 20),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            'Live Arena Activity',
-                            style: Theme.of(context).textTheme.titleMedium,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Text(
-                          '${state.recentSalesCount} live',
-                          style: const TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 12,
-                            fontFeatures: [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'Other buyers purchase a random available seat every 2–4 seconds. Use the trigger below to immediately preview how seat-conflict recovery protects your order.',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 12.5),
-                    ),
-                    const SizedBox(height: 14),
-                    ElevatedButton.icon(
-                      onPressed: state.hasSelection
-                          ? () {
-                              Navigator.of(sheetContext).pop();
-                              HapticFeedback.heavyImpact();
-                              notifier.simulateConflictOnSelection();
-                            }
-                          : null,
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.conflict,
-                        foregroundColor: Colors.white,
-                      ),
-                      icon: const Icon(Icons.bolt_rounded, size: 18),
-                      label: Text(
-                        state.hasSelection
-                            ? 'Simulate Conflict on Selected Seat'
-                            : 'Select a Seat First to Test Conflict',
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: notifier.toggleLiveDemand,
-                            icon: Icon(
-                              state.liveDemandActive
-                                  ? Icons.pause_rounded
-                                  : Icons.play_arrow_rounded,
-                              size: 17,
+        return MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: bookingCubit),
+            BlocProvider.value(value: perfCubit),
+          ],
+          child: BlocBuilder<BookingCubit, BookingState>(
+            builder: (context, state) {
+              return BlocBuilder<PerformanceOverlayCubit, bool>(
+                builder: (context, showPerf) {
+                  return SafeArea(
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Center(
+                            child: Container(
+                              width: 36,
+                              height: 4,
+                              decoration: BoxDecoration(
+                                color: AppColors.border,
+                                borderRadius: BorderRadius.circular(2),
+                              ),
                             ),
+                          ),
+                          const SizedBox(height: 14),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.sensors_rounded,
+                                color: AppColors.selected,
+                                size: 20,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Live Arena Activity',
+                                  style:
+                                      Theme.of(context).textTheme.titleMedium,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                '${state.recentSalesCount} live',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Other buyers purchase a random available seat every 2–4 seconds via a live Stream. Use the trigger below to immediately preview seat-conflict recovery.',
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          ElevatedButton.icon(
+                            onPressed: state.hasSelection
+                                ? () {
+                                    Navigator.of(sheetContext).pop();
+                                    HapticFeedback.heavyImpact();
+                                    bookingCubit.simulateConflictOnSelection();
+                                  }
+                                : null,
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.conflict,
+                              foregroundColor: Colors.white,
+                            ),
+                            icon: const Icon(Icons.bolt_rounded, size: 18),
                             label: Text(
-                              state.liveDemandActive ? 'Pause Live Feed' : 'Resume Feed',
+                              state.hasSelection
+                                  ? 'Simulate Conflict on Selected Seat'
+                                  : 'Select a Seat First to Test Conflict',
                             ),
                           ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => ref
-                                .read(performanceOverlayProvider.notifier)
-                                .state = !showPerf,
-                            icon: Icon(
-                              Icons.speed_rounded,
-                              size: 17,
-                              color: showPerf ? AppColors.accent : AppColors.textPrimary,
-                            ),
-                            label: Text(showPerf ? 'Hide FPS Overlay' : 'FPS Overlay'),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: bookingCubit.toggleLiveDemand,
+                                  icon: Icon(
+                                    state.liveDemandActive
+                                        ? Icons.pause_rounded
+                                        : Icons.play_arrow_rounded,
+                                    size: 17,
+                                  ),
+                                  label: Text(
+                                    state.liveDemandActive
+                                        ? 'Pause Live Feed'
+                                        : 'Resume Feed',
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: OutlinedButton.icon(
+                                  onPressed: perfCubit.toggle,
+                                  icon: Icon(
+                                    Icons.speed_rounded,
+                                    size: 17,
+                                    color: showPerf
+                                        ? AppColors.accent
+                                        : AppColors.textPrimary,
+                                  ),
+                                  label: Text(
+                                    showPerf ? 'Hide FPS Overlay' : 'FPS Overlay',
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
-                  ],
-                ),
-              ),
-            );
-          },
+                  );
+                },
+              );
+            },
+          ),
         );
       },
     );
@@ -254,349 +288,433 @@ class _SeatMapScreenState extends ConsumerState<SeatMapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final renderStore = ref.watch(seatRenderStoreProvider);
-    final state = ref.watch(bookingProvider);
-    final notifier = ref.read(bookingProvider.notifier);
+    final cubit = context.read<BookingCubit>();
+    final renderStore = cubit.renderStore;
 
-    // Subtle haptic cue whenever a new conflict arrives
-    ref.listen<SeatConflictAlert?>(
-      bookingProvider.select((s) => s.activeConflict),
-      (prev, next) {
-        if (next != null && prev?.occurredAt != next.occurredAt) {
-          HapticFeedback.heavyImpact();
-        }
-      },
-    );
-
-    return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: Column(
-          children: [
-            // Compact Top Bar
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    tooltip: 'Back to event',
-                  ),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          state.meta.displayEventName,
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontSize: 15.5,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -0.2,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                        Text(
-                          '${state.meta.displayVenueName} · Pinch to zoom · Hold for stage view',
-                          style: const TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 11,
-                          ),
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
+    return BlocListener<BookingCubit, BookingState>(
+      listenWhen: (prev, curr) =>
+          prev.activeConflict?.eventId != curr.activeConflict?.eventId &&
+          curr.activeConflict != null,
+      listener: (_, __) => HapticFeedback.heavyImpact(),
+      child: Scaffold(
+        body: SafeArea(
+          bottom: false,
+          child: Column(
+            children: [
+              // Compact Top Bar (title never rebuilds; only tiny Live pill updates on ticks)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      tooltip: 'Back to event',
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  // Interactive Live Demand Pill (opens activity & conflict test sheet)
-                  InkWell(
-                    key: const ValueKey('live_demand_pill'),
-                    onTap: _openLiveDemandSheet,
-                    borderRadius: BorderRadius.circular(20),
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: AppColors.surfaceElevated,
+                    Expanded(
+                      child: BlocSelector<BookingCubit, BookingState, VenueMeta>(
+                        selector: (s) => s.meta,
+                        builder: (_, meta) => Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              meta.displayEventName,
+                              style: const TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: 15.5,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -0.2,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              '${meta.displayVenueName} · Pinch to zoom · Hold for stage view',
+                              style: const TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 11,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    BlocSelector<BookingCubit, BookingState,
+                        ({int open, bool active})>(
+                      selector: (s) => (
+                        open: s.availableCount,
+                        active: s.liveDemandActive,
+                      ),
+                      builder: (_, live) => InkWell(
+                        key: const ValueKey('live_demand_pill'),
+                        onTap: _openLiveDemandSheet,
                         borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: state.liveDemandActive
-                              ? AppColors.selected.withValues(alpha: 0.45)
-                              : AppColors.border,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.surfaceElevated,
+                            borderRadius: BorderRadius.circular(20),
+                            border: Border.all(
+                              color: live.active
+                                  ? AppColors.selected.withValues(alpha: 0.45)
+                                  : AppColors.border,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Container(
+                                width: 7,
+                                height: 7,
+                                decoration: BoxDecoration(
+                                  color: live.active
+                                      ? AppColors.selected
+                                      : AppColors.textMuted,
+                                  shape: BoxShape.circle,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${live.open} open',
+                                style: const TextStyle(
+                                  color: AppColors.textPrimary,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  fontFeatures: [FontFeature.tabularFigures()],
+                                ),
+                              ),
+                              const SizedBox(width: 3),
+                              const Icon(
+                                Icons.tune_rounded,
+                                size: 13,
+                                color: AppColors.textSecondary,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                              color: state.liveDemandActive
-                                  ? AppColors.selected
-                                  : AppColors.textMuted,
-                              shape: BoxShape.circle,
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Text(
-                            '${state.availableCount} open',
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              fontFeatures: [FontFeature.tabularFigures()],
-                            ),
-                          ),
-                          const SizedBox(width: 3),
-                          const Icon(
-                            Icons.tune_rounded,
-                            size: 13,
-                            color: AppColors.textSecondary,
-                          ),
-                        ],
                       ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
 
-            // Interactive Tier & Filter Strip
-            TierLegendBar(
-              priceByTier: state.priceByTier,
-              activeTier: state.activeTierFilter,
-              accessibleOnly: state.accessibleOnly,
-              showSightlineBeams: state.showSightlineBeams,
-              onTierSelected: notifier.setTierFilter,
-              onToggleAccessible: notifier.toggleAccessibleOnly,
-              onToggleSightlines: notifier.toggleSightlineBeams,
-            ),
-            const SizedBox(height: 6),
+              // Interactive Tier & Filter Strip (never rebuilds on live demand ticks)
+              BlocSelector<
+                  BookingCubit,
+                  BookingState,
+                  ({
+                    Map<SeatTier, int> prices,
+                    SeatTier? activeTier,
+                    bool accessibleOnly,
+                    bool showBeams,
+                  })>(
+                selector: (s) => (
+                  prices: s.priceByTier,
+                  activeTier: s.activeTierFilter,
+                  accessibleOnly: s.accessibleOnly,
+                  showBeams: s.showSightlineBeams,
+                ),
+                builder: (_, f) => TierLegendBar(
+                  priceByTier: f.prices,
+                  activeTier: f.activeTier,
+                  accessibleOnly: f.accessibleOnly,
+                  showSightlineBeams: f.showBeams,
+                  onTierSelected: cubit.setTierFilter,
+                  onToggleAccessible: cubit.toggleAccessibleOnly,
+                  onToggleSightlines: cubit.toggleSightlineBeams,
+                ),
+              ),
+              const SizedBox(height: 6),
 
-            // Responsive Body: Side-by-side on Tablets (>= 840px), full-map + draggable sheet on Phones
-            Expanded(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final isTablet = constraints.maxWidth >= 840;
-                  final safeBottom = MediaQuery.paddingOf(context).bottom;
-                  final phoneBottomInset =
-                      isTablet ? 0.0 : (_phoneCollapsedSheetHeight + safeBottom);
-                  if (!isTablet && constraints.maxHeight > 0) {
-                    _phoneMinSheetSize = (phoneBottomInset / constraints.maxHeight)
-                        .clamp(0.16, 0.34);
-                  }
+              // Responsive Body: Side-by-side on Tablets (>= 840px), full-map + draggable sheet on Phones
+              Expanded(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final isTablet = constraints.maxWidth >= 840;
+                    final safeBottom = MediaQuery.paddingOf(context).bottom;
+                    final phoneBottomInset = isTablet
+                        ? 0.0
+                        : (_phoneCollapsedSheetHeight + safeBottom);
+                    if (!isTablet && constraints.maxHeight > 0) {
+                      _phoneMinSheetSize =
+                          (phoneBottomInset / constraints.maxHeight)
+                              .clamp(0.16, 0.34);
+                    }
 
-                  final mapStageArea = Stack(
-                    children: [
-                      Positioned.fill(
-                        child: Container(
-                          color: AppColors.background,
-                          child: SeatMapViewport(
-                            key: const ValueKey('seat_map_viewport'),
-                            store: renderStore,
-                            cameraController: _cameraController,
-                            bottomControlsInset: phoneBottomInset,
-                            onSeatTap: _onSeatTap,
-                            onSeatLongPress: _onSeatLongPress,
+                    final mapStageArea = Stack(
+                      children: [
+                        // SeatMapViewport NEVER rebuilds on 2–4s live demand ticks!
+                        Positioned.fill(
+                          child: Container(
+                            color: AppColors.background,
+                            child: SeatMapViewport(
+                              key: const ValueKey('seat_map_viewport'),
+                              store: renderStore,
+                              cameraController: _cameraController,
+                              bottomControlsInset: phoneBottomInset,
+                              onSeatTap: _onSeatTap,
+                              onSeatLongPress: _onSeatLongPress,
+                            ),
                           ),
                         ),
-                      ),
 
-                      // Zone quick-jump pills (bottom-left of map, cleanly above sheet)
-                      Positioned(
-                        left: 12,
-                        bottom: 14 + phoneBottomInset,
-                        child: _ZoneQuickNav(
-                          onFloor: () => _jumpToZone('FLOOR'),
-                          onLower: () => _jumpToZone('LOWER'),
-                          onUpper: () => _jumpToZone('UPPER'),
-                          onPreviewSelected: state.hasSelection
-                              ? () => _inspectSeat(state.selectedSeats.last)
-                              : null,
+                        // Zone quick-jump pills + Stage View trigger
+                        Positioned(
+                          left: 12,
+                          bottom: 14 + phoneBottomInset,
+                          child: BlocSelector<BookingCubit, BookingState, Seat?>(
+                            selector: (s) => s.selectedSeats.isEmpty
+                                ? null
+                                : s.selectedSeats.last,
+                            builder: (_, lastSelected) => _ZoneQuickNav(
+                              onFloor: () => _jumpToZone('FLOOR'),
+                              onLower: () => _jumpToZone('LOWER'),
+                              onUpper: () => _jumpToZone('UPPER'),
+                              onPreviewSelected: lastSelected != null
+                                  ? () => _inspectSeat(lastSelected)
+                                  : null,
+                            ),
+                          ),
                         ),
-                      ),
 
-                      // Subtle status message toast pill
-                      if (state.statusMessage != null && state.activeConflict == null)
+                        // Subtle status message toast pill
                         Positioned(
                           top: 10,
                           left: 16,
                           right: 16,
-                          child: Center(
-                            child: GestureDetector(
-                              onTap: notifier.clearStatusMessage,
-                              child: Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 14,
-                                  vertical: 8,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceElevated.withValues(alpha: 0.94),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: AppColors.border),
-                                ),
-                                child: Text(
-                                  state.statusMessage!,
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
+                          child: BlocSelector<BookingCubit, BookingState,
+                              ({String? msg, bool hasConflict})>(
+                            selector: (s) => (
+                              msg: s.statusMessage,
+                              hasConflict: s.activeConflict != null,
+                            ),
+                            builder: (_, toast) {
+                              if (toast.msg == null || toast.hasConflict) {
+                                return const SizedBox.shrink();
+                              }
+                              return Center(
+                                child: GestureDetector(
+                                  onTap: cubit.clearStatusMessage,
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 14,
+                                      vertical: 8,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.surfaceElevated
+                                          .withValues(alpha: 0.94),
+                                      borderRadius: BorderRadius.circular(20),
+                                      border: Border.all(
+                                        color: AppColors.border,
+                                      ),
+                                    ),
+                                    child: Text(
+                                      toast.msg!,
+                                      style: const TextStyle(
+                                        color: AppColors.textPrimary,
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ),
                                 ),
+                              );
+                            },
+                          ),
+                        ),
+
+                        // Non-blocking Conflict Recovery Banner
+                        Positioned(
+                          top: 10,
+                          left: 12,
+                          right: 12,
+                          child: BlocSelector<BookingCubit, BookingState,
+                              ({SeatConflictAlert? conflict, int remaining})>(
+                            selector: (s) => (
+                              conflict: s.activeConflict,
+                              remaining: s.selectedCount,
+                            ),
+                            builder: (_, data) => AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 280),
+                              switchInCurve: Curves.easeOutCubic,
+                              switchOutCurve: Curves.easeInCubic,
+                              transitionBuilder: (child, anim) => FadeTransition(
+                                opacity: anim,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, -0.18),
+                                    end: Offset.zero,
+                                  ).animate(anim),
+                                  child: child,
+                                ),
+                              ),
+                              child: data.conflict == null
+                                  ? const SizedBox.shrink()
+                                  : Center(
+                                      key: ValueKey(data.conflict!.eventId),
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 520,
+                                        ),
+                                        child: ConflictRecoveryBanner(
+                                          conflict: data.conflict!,
+                                          remainingCount: data.remaining,
+                                          onAcceptReplacement:
+                                              _acceptConflictRecovery,
+                                          onLocateOnMap: () =>
+                                              _locateConflict(data.conflict!),
+                                          onDismiss: cubit.dismissConflict,
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
+
+                        // Signature Moment: Live Stage Sightline Preview Card
+                        Positioned(
+                          left: 12,
+                          right: 62,
+                          bottom: 62 + phoneBottomInset,
+                          child: BlocSelector<
+                              BookingCubit,
+                              BookingState,
+                              ({
+                                StageSightline? sightline,
+                                List<Seat> selected,
+                                Map<SeatTier, int> prices,
+                              })>(
+                            selector: (s) => (
+                              sightline: s.focusedSightline,
+                              selected: s.selectedSeats,
+                              prices: s.priceByTier,
+                            ),
+                            builder: (_, data) => AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 260),
+                              switchInCurve: Curves.easeOutCubic,
+                              transitionBuilder: (child, anim) => FadeTransition(
+                                opacity: anim,
+                                child: SlideTransition(
+                                  position: Tween<Offset>(
+                                    begin: const Offset(0, 0.14),
+                                    end: Offset.zero,
+                                  ).animate(anim),
+                                  child: child,
+                                ),
+                              ),
+                              child: data.sightline == null
+                                  ? const SizedBox.shrink()
+                                  : Align(
+                                      key: const ValueKey('sightline_card'),
+                                      alignment: Alignment.bottomLeft,
+                                      child: ConstrainedBox(
+                                        constraints: const BoxConstraints(
+                                          maxWidth: 410,
+                                        ),
+                                        child: StageSightlineCard(
+                                          sightline: data.sightline!,
+                                          priceBdt: data.prices[
+                                                  data.sightline!.seat.tier] ??
+                                              0,
+                                          seatStatus: renderStore
+                                                  .statuses.isNotEmpty
+                                              ? renderStore.statuses[
+                                                  data.sightline!.seat.index]
+                                              : SeatStatus.available,
+                                          isSelected: data.selected.any(
+                                            (s) =>
+                                                s.index ==
+                                                data.sightline!.seat.index,
+                                          ),
+                                          selectedCount: data.selected.length,
+                                          onToggleSelect: () => _onSeatTap(
+                                            data.sightline!.seat.index,
+                                          ),
+                                          onCycleSeat: _cycleSelectedSightline,
+                                          onClose: cubit.closeSightlinePreview,
+                                        ),
+                                      ),
+                                    ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    );
+
+                    if (isTablet) {
+                      return Row(
+                        key: const ValueKey('tablet_side_by_side_layout'),
+                        children: [
+                          Expanded(child: mapStageArea),
+                          SizedBox(
+                            width: constraints.maxWidth >= 1100 ? 370 : 330,
+                            child: BlocBuilder<BookingCubit, BookingState>(
+                              buildWhen: (prev, curr) =>
+                                  prev.selectedSeats != curr.selectedSeats ||
+                                  prev.pricing != curr.pricing ||
+                                  prev.priceByTier != curr.priceByTier,
+                              builder: (_, state) => OrderSummaryPanel(
+                                state: state,
+                                isSidePanel: true,
+                                onRemoveSeat: cubit.removeSelectedSeat,
+                                onInspectSeat: _inspectSeat,
+                                onClearAll: cubit.clearSelection,
+                                onFindTogether: _findSeatsTogether,
+                                onProceedToCheckout: _openCheckout,
+                                onSimulateConflict: state.hasSelection
+                                    ? () {
+                                        HapticFeedback.heavyImpact();
+                                        cubit.simulateConflictOnSelection();
+                                      }
+                                    : null,
                               ),
                             ),
                           ),
-                        ),
+                        ],
+                      );
+                    }
 
-                      // Non-blocking Conflict Recovery Banner (top overlay)
-                      Positioned(
-                        top: 10,
-                        left: 12,
-                        right: 12,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 280),
-                          switchInCurve: Curves.easeOutCubic,
-                          switchOutCurve: Curves.easeInCubic,
-                          transitionBuilder: (child, anim) => FadeTransition(
-                            opacity: anim,
-                            child: SlideTransition(
-                              position: Tween<Offset>(
-                                begin: const Offset(0, -0.18),
-                                end: Offset.zero,
-                              ).animate(anim),
-                              child: child,
-                            ),
-                          ),
-                          child: state.activeConflict == null
-                              ? const SizedBox.shrink()
-                              : Center(
-                                  key: ValueKey(state.activeConflict!.occurredAt),
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxWidth: 520),
-                                    child: ConflictRecoveryBanner(
-                                      conflict: state.activeConflict!,
-                                      remainingCount: state.selectedCount,
-                                      onAcceptReplacement: _acceptConflictRecovery,
-                                      onLocateOnMap: () =>
-                                          _locateConflict(state.activeConflict!),
-                                      onDismiss: notifier.dismissConflict,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                      ),
-
-                      // Signature Moment: Live Stage Sightline Preview Card
-                      Positioned(
-                        left: 12,
-                        right: 62,
-                        bottom: 62 + phoneBottomInset,
-                        child: AnimatedSwitcher(
-                          duration: const Duration(milliseconds: 260),
-                          switchInCurve: Curves.easeOutCubic,
-                          transitionBuilder: (child, anim) => FadeTransition(
-                            opacity: anim,
-                            child: SlideTransition(
-                              position: Tween<Offset>(
-                                begin: const Offset(0, 0.14),
-                                end: Offset.zero,
-                              ).animate(anim),
-                              child: child,
-                            ),
-                          ),
-                          child: state.focusedSightline == null
-                              ? const SizedBox.shrink()
-                              : Align(
-                                  key: const ValueKey('sightline_card'),
-                                  alignment: Alignment.bottomLeft,
-                                  child: ConstrainedBox(
-                                    constraints: const BoxConstraints(maxWidth: 410),
-                                    child: StageSightlineCard(
-                                      sightline: state.focusedSightline!,
-                                      priceBdt: state.priceByTier[
-                                              state.focusedSightline!.seat.tier] ??
-                                          0,
-                                      seatStatus: renderStore.statuses.isNotEmpty
-                                          ? renderStore.statuses[
-                                              state.focusedSightline!.seat.index]
-                                          : SeatStatus.available,
-                                      isSelected: state.selectedSeats.any(
-                                        (s) =>
-                                            s.index ==
-                                            state.focusedSightline!.seat.index,
-                                      ),
-                                      selectedCount: state.selectedCount,
-                                      onToggleSelect: () => _onSeatTap(
-                                        state.focusedSightline!.seat.index,
-                                      ),
-                                      onCycleSeat: _cycleSelectedSightline,
-                                      onClose: notifier.closeSightlinePreview,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ],
-                  );
-
-                  if (isTablet) {
-                    return Row(
-                      key: const ValueKey('tablet_side_by_side_layout'),
+                    return Stack(
+                      key: const ValueKey('phone_stacked_layout'),
                       children: [
-                        Expanded(child: mapStageArea),
-                        SizedBox(
-                          width: constraints.maxWidth >= 1100 ? 370 : 330,
-                          child: OrderSummaryPanel(
+                        Positioned.fill(child: mapStageArea),
+                        BlocBuilder<BookingCubit, BookingState>(
+                          buildWhen: (prev, curr) =>
+                              prev.selectedSeats != curr.selectedSeats ||
+                              prev.pricing != curr.pricing ||
+                              prev.priceByTier != curr.priceByTier,
+                          builder: (_, state) => PhoneOrderBottomSheet(
                             state: state,
-                            isSidePanel: true,
-                            onRemoveSeat: notifier.removeSelectedSeat,
+                            controller: _sheetController,
+                            availableHeight: constraints.maxHeight,
+                            collapsedHeight: _phoneCollapsedSheetHeight,
+                            onRemoveSeat: cubit.removeSelectedSeat,
                             onInspectSeat: _inspectSeat,
-                            onClearAll: notifier.clearSelection,
+                            onClearAll: cubit.clearSelection,
                             onFindTogether: _findSeatsTogether,
                             onProceedToCheckout: _openCheckout,
                             onSimulateConflict: state.hasSelection
                                 ? () {
+                                    _collapsePhoneSheet();
                                     HapticFeedback.heavyImpact();
-                                    notifier.simulateConflictOnSelection();
+                                    cubit.simulateConflictOnSelection();
                                   }
                                 : null,
                           ),
                         ),
                       ],
                     );
-                  }
-
-                  return Stack(
-                    key: const ValueKey('phone_stacked_layout'),
-                    children: [
-                      Positioned.fill(child: mapStageArea),
-                      PhoneOrderBottomSheet(
-                        state: state,
-                        controller: _sheetController,
-                        availableHeight: constraints.maxHeight,
-                        collapsedHeight: _phoneCollapsedSheetHeight,
-                        onRemoveSeat: notifier.removeSelectedSeat,
-                        onInspectSeat: _inspectSeat,
-                        onClearAll: notifier.clearSelection,
-                        onFindTogether: _findSeatsTogether,
-                        onProceedToCheckout: _openCheckout,
-                        onSimulateConflict: state.hasSelection
-                            ? () {
-                                _collapsePhoneSheet();
-                                HapticFeedback.heavyImpact();
-                                notifier.simulateConflictOnSelection();
-                              }
-                            : null,
-                      ),
-                    ],
-                  );
-                },
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -647,12 +765,18 @@ class _ZoneQuickNav extends StatelessWidget {
               decoration: BoxDecoration(
                 color: AppColors.accent.withValues(alpha: 0.18),
                 borderRadius: BorderRadius.circular(14),
-                border: Border.all(color: AppColors.accent.withValues(alpha: 0.6)),
+                border: Border.all(
+                  color: AppColors.accent.withValues(alpha: 0.6),
+                ),
               ),
               child: const Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(Icons.visibility_rounded, size: 14, color: AppColors.accent),
+                  Icon(
+                    Icons.visibility_rounded,
+                    size: 14,
+                    color: AppColors.accent,
+                  ),
                   SizedBox(width: 5),
                   Text(
                     'Stage View',

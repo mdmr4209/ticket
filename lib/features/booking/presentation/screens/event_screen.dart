@@ -1,21 +1,23 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
-import 'package:stageseat/features/booking/presentation/providers/venue_providers.dart';
+import 'package:stageseat/features/booking/presentation/cubit/booking_cubit.dart';
+import 'package:stageseat/features/booking/presentation/cubit/booking_state.dart';
+import 'package:stageseat/features/booking/presentation/cubit/performance_overlay_cubit.dart';
 import 'package:stageseat/features/booking/presentation/screens/seat_map_screen.dart';
 import 'package:stageseat/features/booking/presentation/widgets/event_hero_stage.dart';
 import 'package:stageseat/features/venue/domain/entities/seat_tier.dart';
+import 'package:stageseat/features/venue/domain/entities/venue.dart';
 
-class EventScreen extends ConsumerWidget {
+class EventScreen extends StatelessWidget {
   const EventScreen({super.key});
 
-  void _openSeatMap(BuildContext context, WidgetRef ref, {SeatTier? initialTier}) {
+  void _openSeatMap(BuildContext context, {SeatTier? initialTier}) {
     if (initialTier != null) {
-      final notifier = ref.read(bookingProvider.notifier);
-      final current = ref.read(bookingProvider).activeTierFilter;
-      if (current != initialTier) {
-        notifier.setTierFilter(initialTier);
+      final cubit = context.read<BookingCubit>();
+      if (cubit.state.activeTierFilter != initialTier) {
+        cubit.setTierFilter(initialTier);
       }
     }
     Navigator.of(context).push(
@@ -24,7 +26,8 @@ class EventScreen extends ConsumerWidget {
         reverseTransitionDuration: const Duration(milliseconds: 260),
         pageBuilder: (_, __, ___) => const SeatMapScreen(),
         transitionsBuilder: (_, animation, __, child) {
-          final curved = CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
+          final curved =
+              CurvedAnimation(parent: animation, curve: Curves.easeOutCubic);
           return FadeTransition(
             opacity: curved,
             child: SlideTransition(
@@ -41,14 +44,7 @@ class EventScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Trigger venue preload immediately without blocking UI render.
-    final meta = ref.watch(bookingProvider.select((s) => s.meta));
-    final priceByTier = ref.watch(bookingProvider.select((s) => s.priceByTier));
-    final availableCount = ref.watch(bookingProvider.select((s) => s.availableCount));
-    final totalSeats = ref.watch(bookingProvider.select((s) => s.totalSeatCount));
-    final showPerf = ref.watch(performanceOverlayProvider);
-
+  Widget build(BuildContext context) {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
@@ -63,7 +59,10 @@ class EventScreen extends ConsumerWidget {
                     SafeArea(
                       bottom: false,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 10,
+                        ),
                         child: Row(
                           children: [
                             Container(
@@ -98,55 +97,62 @@ class EventScreen extends ConsumerWidget {
                               ),
                             ),
                             const Spacer(),
-                            // Subtle toggle for profile-mode performance overlay recording
-                            Tooltip(
-                              message: showPerf
-                                  ? 'Hide Performance Overlay'
-                                  : 'Show Performance Overlay',
-                              child: InkWell(
-                                onTap: () => ref
-                                    .read(performanceOverlayProvider.notifier)
-                                    .state = !showPerf,
-                                borderRadius: BorderRadius.circular(20),
-                                child: Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 6,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: showPerf
-                                        ? AppColors.accent.withValues(alpha: 0.2)
-                                        : AppColors.surface.withValues(alpha: 0.72),
+                            BlocBuilder<PerformanceOverlayCubit, bool>(
+                              builder: (context, showPerf) {
+                                return Tooltip(
+                                  message: showPerf
+                                      ? 'Hide Performance Overlay'
+                                      : 'Show Performance Overlay',
+                                  child: InkWell(
+                                    onTap: () => context
+                                        .read<PerformanceOverlayCubit>()
+                                        .toggle(),
                                     borderRadius: BorderRadius.circular(20),
-                                    border: Border.all(
-                                      color: showPerf ? AppColors.accent : AppColors.border,
-                                    ),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.speed_rounded,
-                                        size: 14,
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 10,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
                                         color: showPerf
                                             ? AppColors.accent
-                                            : AppColors.textSecondary,
-                                      ),
-                                      const SizedBox(width: 4),
-                                      Text(
-                                        'FPS',
-                                        style: TextStyle(
+                                                .withValues(alpha: 0.2)
+                                            : AppColors.surface
+                                                .withValues(alpha: 0.72),
+                                        borderRadius: BorderRadius.circular(20),
+                                        border: Border.all(
                                           color: showPerf
                                               ? AppColors.accent
-                                              : AppColors.textSecondary,
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w700,
+                                              : AppColors.border,
                                         ),
                                       ),
-                                    ],
+                                      child: Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            Icons.speed_rounded,
+                                            size: 14,
+                                            color: showPerf
+                                                ? AppColors.accent
+                                                : AppColors.textSecondary,
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Text(
+                                            'FPS',
+                                            style: TextStyle(
+                                              color: showPerf
+                                                  ? AppColors.accent
+                                                  : AppColors.textSecondary,
+                                              fontSize: 11,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
                                   ),
-                                ),
-                              ),
+                                );
+                              },
                             ),
                           ],
                         ),
@@ -162,14 +168,25 @@ class EventScreen extends ConsumerWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              _LiveDemandPill(
-                                availableCount: availableCount,
-                                totalSeats: totalSeats,
+                              BlocSelector<BookingCubit, BookingState,
+                                  ({int available, int total})>(
+                                selector: (s) => (
+                                  available: s.availableCount,
+                                  total: s.totalSeatCount,
+                                ),
+                                builder: (_, counts) => _LiveDemandPill(
+                                  availableCount: counts.available,
+                                  totalSeats: counts.total,
+                                ),
                               ),
                               const SizedBox(height: 10),
-                              Text(
-                                meta.displayEventName,
-                                style: Theme.of(context).textTheme.displaySmall,
+                              BlocSelector<BookingCubit, BookingState, String>(
+                                selector: (s) => s.meta.displayEventName,
+                                builder: (context, eventName) => Text(
+                                  eventName,
+                                  style:
+                                      Theme.of(context).textTheme.displaySmall,
+                                ),
                               ),
                             ],
                           ),
@@ -185,45 +202,57 @@ class EventScreen extends ConsumerWidget {
                     constraints: const BoxConstraints(maxWidth: 960),
                     child: Padding(
                       padding: const EdgeInsets.fromLTRB(20, 6, 20, 36),
-                      child: isTablet
-                          ? Row(
+                      child: BlocSelector<BookingCubit, BookingState,
+                          ({VenueMeta meta, Map<SeatTier, int> prices})>(
+                        selector: (s) =>
+                            (meta: s.meta, prices: s.priceByTier),
+                        builder: (context, data) {
+                          if (isTablet) {
+                            return Row(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Expanded(
                                   flex: 11,
                                   child: _EventOverviewColumn(
-                                    venueName: meta.displayVenueName,
-                                    maxSeats: meta.maxSeatsPerOrder,
-                                    onBookPressed: () => _openSeatMap(context, ref),
+                                    venueName: data.meta.displayVenueName,
+                                    maxSeats: data.meta.maxSeatsPerOrder,
+                                    onBookPressed: () => _openSeatMap(context),
                                   ),
                                 ),
                                 const SizedBox(width: 24),
                                 Expanded(
                                   flex: 10,
                                   child: _TierPricingSection(
-                                    priceByTier: priceByTier,
-                                    onSelectTier: (tier) =>
-                                        _openSeatMap(context, ref, initialTier: tier),
+                                    priceByTier: data.prices,
+                                    onSelectTier: (tier) => _openSeatMap(
+                                      context,
+                                      initialTier: tier,
+                                    ),
                                   ),
                                 ),
                               ],
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
-                              children: [
-                                _EventOverviewColumn(
-                                  venueName: meta.displayVenueName,
-                                  maxSeats: meta.maxSeatsPerOrder,
-                                  onBookPressed: () => _openSeatMap(context, ref),
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _EventOverviewColumn(
+                                venueName: data.meta.displayVenueName,
+                                maxSeats: data.meta.maxSeatsPerOrder,
+                                onBookPressed: () => _openSeatMap(context),
+                              ),
+                              const SizedBox(height: 24),
+                              _TierPricingSection(
+                                priceByTier: data.prices,
+                                onSelectTier: (tier) => _openSeatMap(
+                                  context,
+                                  initialTier: tier,
                                 ),
-                                const SizedBox(height: 24),
-                                _TierPricingSection(
-                                  priceByTier: priceByTier,
-                                  onSelectTier: (tier) =>
-                                      _openSeatMap(context, ref, initialTier: tier),
-                                ),
-                              ],
-                            ),
+                              ),
+                            ],
+                          );
+                        },
+                      ),
                     ),
                   ),
                 ),
@@ -311,8 +340,6 @@ class _EventOverviewColumn extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 18),
-
-        // Quick info cards
         Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
@@ -322,7 +349,7 @@ class _EventOverviewColumn extends StatelessWidget {
           ),
           child: Column(
             children: [
-              _InfoRow(
+              const _InfoRow(
                 icon: Icons.calendar_today_rounded,
                 title: 'Friday, 12 February 2027',
                 subtitle: 'Doors 5:30 PM · Showtime 7:00 PM BST',
@@ -340,17 +367,17 @@ class _EventOverviewColumn extends StatelessWidget {
                 padding: EdgeInsets.symmetric(vertical: 10),
                 child: Divider(height: 1, color: AppColors.borderSubtle),
               ),
-              _InfoRow(
+              const _InfoRow(
                 icon: Icons.visibility_rounded,
                 title: 'Live Stage Sightline Preview',
-                subtitle: 'Hold any seat on the map to preview stage angle & acoustics',
+                subtitle:
+                    'Hold any seat on the map to preview stage angle & acoustics',
                 accent: AppColors.accent,
               ),
             ],
           ),
         ),
         const SizedBox(height: 20),
-
         SizedBox(
           height: 54,
           child: ElevatedButton.icon(

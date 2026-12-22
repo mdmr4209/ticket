@@ -1,12 +1,12 @@
+import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stageseat/app/app.dart';
-import 'package:stageseat/features/booking/presentation/providers/booking_notifier.dart';
-import 'package:stageseat/features/booking/presentation/providers/seat_render_store.dart';
-import 'package:stageseat/features/booking/presentation/providers/venue_providers.dart';
+import 'package:stageseat/features/booking/presentation/cubit/booking_cubit.dart';
+import 'package:stageseat/features/booking/presentation/cubit/performance_overlay_cubit.dart';
+import 'package:stageseat/features/booking/presentation/cubit/seat_render_store.dart';
 import 'package:stageseat/features/booking/presentation/screens/seat_map_screen.dart';
 import 'package:stageseat/features/venue/data/datasources/local_venue_datasource.dart';
 import 'package:stageseat/features/venue/data/repositories/live_demand_simulator.dart';
@@ -29,40 +29,43 @@ void main() {
     venue = LocalVenueDataSource.parseVenueJson(raw);
   });
 
-  ProviderScope buildTestApp({required Widget child}) {
-    final store = SeatRenderStore();
-    final repo = _SyncVenueRepository(venue);
-    final simulator = LiveDemandSimulator(random: math.Random(7));
-    return ProviderScope(
-      overrides: [
-        venueRepositoryProvider.overrideWithValue(repo),
-        seatRenderStoreProvider.overrideWithValue(store),
-        liveDemandSimulatorProvider.overrideWithValue(simulator),
-        bookingProvider.overrideWith((ref) {
-          final notifier = BookingNotifier(
-            repository: repo,
-            renderStore: store,
-            demandSimulator: simulator,
-            random: math.Random(7),
-            autoLoad: false,
-            autoStartLiveDemand: false,
-          );
-          notifier.initializeWithVenue(venue);
-          return notifier;
-        }),
-      ],
-      child: child,
+  (Widget, BookingCubit, PerformanceOverlayCubit, StreamController<int?>)
+      buildTestApp({Widget? home}) {
+    final controller = StreamController<int?>.broadcast();
+    final cubit = BookingCubit(
+      repository: _SyncVenueRepository(venue),
+      renderStore: SeatRenderStore(),
+      demandSource: StreamLiveDemandSource(controller.stream),
+      random: math.Random(7),
+      autoLoad: false,
+      autoStartLiveDemand: false,
+    )..initializeWithVenue(venue);
+
+    final perfCubit = PerformanceOverlayCubit(initial: false);
+    final app = StageSeatApp(
+      bookingCubit: cubit,
+      performanceOverlayCubit: perfCubit,
+      home: home,
     );
+    return (app, cubit, perfCubit, controller);
   }
 
-  testWidgets('full flow: Event -> Seat Map -> Quick Pick -> Conflict Recovery -> Checkout -> Ticket',
+  testWidgets(
+      'full flow: Event -> Seat Map -> Slide Sheet -> Quick Pick -> Conflict Recovery -> Checkout -> Ticket',
       (tester) async {
     tester.view.physicalSize = const Size(412, 915);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(buildTestApp(child: const StageSeatApp()));
+    final (app, cubit, perfCubit, controller) = buildTestApp();
+    addTearDown(() async {
+      await cubit.close();
+      await perfCubit.close();
+      await controller.close();
+    });
+
+    await tester.pumpWidget(app);
     await tester.pump();
 
     // Requirement 3: No full-screen loading indicator; Event screen appears immediately.
@@ -77,12 +80,12 @@ void main() {
     expect(find.byKey(const ValueKey('seat_map_viewport')), findsOneWidget);
     expect(find.byKey(const ValueKey('phone_stacked_layout')), findsOneWidget);
 
-    // Bottom sheet starts tucked compactly under the map; expand it to reveal Quick Pick
+    // Bottom sheet starts tucked under the map; expand it to reveal Quick Pick
     await tester.tap(find.byKey(const ValueKey('order_sheet_drag_handle')));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
 
-    // Pick 2 adjacent seats via Quick Pick (which also collapses the sheet back under the map)
+    // Pick 2 adjacent seats via Quick Pick (auto-collapses sheet back under map)
     await tester.tap(find.text('Best 2 together'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 350));
@@ -129,19 +132,23 @@ void main() {
     expect(find.byKey(const ValueKey('ticket_booking_code')), findsOneWidget);
   });
 
-  testWidgets('renders side-by-side layout on tablet width and stacked layout on phone width',
+  testWidgets('renders side-by-side layout on tablet width and full-map + sheet on phone width',
       (tester) async {
+    final (app, cubit, perfCubit, controller) =
+        buildTestApp(home: const SeatMapScreen());
+    addTearDown(() async {
+      await cubit.close();
+      await perfCubit.close();
+      await controller.close();
+    });
+
     // Tablet layout (1024 x 768)
     tester.view.physicalSize = const Size(1024, 768);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    await tester.pumpWidget(
-      buildTestApp(
-        child: const MaterialApp(home: SeatMapScreen()),
-      ),
-    );
+    await tester.pumpWidget(app);
     await tester.pump();
 
     expect(find.byKey(const ValueKey('tablet_side_by_side_layout')), findsOneWidget);

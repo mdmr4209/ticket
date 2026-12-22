@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
-import 'package:stageseat/features/booking/presentation/providers/seat_render_store.dart';
+import 'package:stageseat/features/booking/presentation/cubit/seat_render_store.dart';
 
 /// Layer 3 animated overlay painter for transient effects:
 /// - Volumetric sightline beams from selected/focused seats to the stage

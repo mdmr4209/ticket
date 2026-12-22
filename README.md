@@ -1,23 +1,24 @@
 # StageSeat — Concert Seat Booking (Flutter)
 
-High-performance concert seat booking app for **Echoes of Dhaka Live** at Bashundhara Arena (2,880 seats, live buyer demand, tablet side-by-side responsive layout, empathetic seat-conflict recovery, and live 2.5D stage sightline preview).
+High-performance concert seat booking app for **Echoes of Dhaka Live** at Bashundhara Arena (2,880 seats, live Stream-driven buyer demand, Clean Architecture with `flutter_bloc` `Cubit`, tablet side-by-side & phone collapsible draggable sheet responsive layouts, empathetic seat-conflict recovery, and live 2.5D stage sightline preview).
 
 ## Key Highlights
 - **Instant Launch (No Full-Screen Loaders)**: Event page renders at frame 0 while `assets/data/stageseat-venue.json` (2,880 seats) parses off the UI thread via `Isolate.run`.
-- **60 fps Layered `CustomPainter` Seat Map**:
-  - Static venue layer (`VenueBackgroundPainter`) + high-speed seat layer (`SeatMapPainter` with `canvas.getLocalClipBounds()` viewport culling, pre-allocated `Paint`s, cached 1–36 `TextPainter`s, and O(1) `SpatialGrid` hit-testing) + idle-pausing `SeatEffectsPainter`.
-  - O(1) swap-and-pop available-seat pool updates live demand every 2–4 seconds without rebuilding the widget tree.
+- **Clean Architecture (`Cubit` + `Stream`)**:
+  - `LiveDemandSource` (`Stream<int?>`) emits a tick every 2–4 s in production (`LiveDemandSimulator`) and accepts a deterministic `StreamController<int?>` in tests (`StreamLiveDemandSource`).
+  - `BookingCubit` handles selection, pricing, atomic conflict recovery (monotonic `eventId`), and ticket confirmation, canceling all subscriptions cleanly in `close()`.
+  - Granular `BlocSelector` scoping ensures 2–4 s live demand ticks only repaint the seat canvas and update the tiny `"open"` counter pill — zero rebuilds of `SeatMapViewport` or `OrderSummaryPanel`.
+- **60 fps Layered `CustomPainter` Seat Map**: Static venue layer + 2,880-seat layer (`canvas.getLocalClipBounds()` viewport culling, pre-allocated `Paint`s, cached 1–36 `TextPainter`s, O(1) `SpatialGrid` hit-testing) + idle-pausing `SeatEffectsPainter`.
 - **Empathetic Seat Conflict Recovery**: Non-blocking recovery banner, pulsing map beacon + dashed connector arc, smart group-preserving replacement suggestion, 1-tap swap, and inline Checkout protection.
-- **Signature Moment — Live Stage Sightline Preview**: Long-press any seat (or tap **Stage View**) to inspect a 60 fps custom-painted first-person stage perspective computed from the seat's exact `(x, y)` geometry, paired with volumetric on-map sightline beams.
-- **Responsive Phone & Tablet Layouts**: Side-by-side seat map + order summary panel at `width >= 840dp`, docked bottom tray on phones.
-- **Clean Architecture + Riverpod**: Pure domain services (`PricingCalculator`, `SeatRecoveryService`, `SightlineCalculator`, `AdjacentSeatFinder`) with unit and widget tests.
+- **Signature Moment — Live Stage Sightline Preview**: Long-press any seat (or tap **Stage View**) to inspect a 60 fps custom-painted first-person stage perspective computed from the seat's `(x, y)` geometry, paired with volumetric on-map sightline beams.
+- **Responsive Phone & Tablet Layouts**: Side-by-side seat map + persistent order panel on tablets (`width >= 840dp`); full-bleed map + collapsible `DraggableScrollableSheet` tucked cleanly at the bottom on phones.
 
 ## Running & Profiling
 
 ```bash
 flutter pub get
-flutter test
 flutter analyze
+flutter test
 ```
 
 ### Profile Mode with Performance Overlay (for 1–2 min screen recording)

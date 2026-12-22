@@ -30,9 +30,9 @@ class SeatVisualPulse {
 ///
 /// Decouples 2,880-seat status mutations and short-lived ripple effects from
 /// Flutter's widget tree rebuilds:
-/// - `statuses` is mutated in O(1) in place.
-/// - `_availablePool` maintains an O(1) swap-and-pop list of available seat
-///   indices so live demand simulation picks random seats in O(1) time.
+/// - `statuses` is mutated in O(1) in place (never copies 2,880 entries).
+/// - `_availablePool` maintains an O(1) swap-and-pop pool of available seat
+///   indices so live demand picks random seats in O(1) time.
 /// - `spatialGrid` provides O(1) tap hit-testing.
 /// - `repaintNotifier` directly invalidates only the CustomPainter layer.
 class SeatRenderStore {
@@ -46,11 +46,9 @@ class SeatRenderStore {
   List<SeatStatus> _statuses = const [];
   SpatialGrid? _spatialGrid;
 
-  // O(1) random available seat pool (swap-and-pop)
   List<int> _availablePool = <int>[];
   Int32List _seatToPoolPos = Int32List(0);
 
-  // Fast lookup sets for CustomPainter
   final Set<int> _selectedIndices = <int>{};
   final List<SeatVisualPulse> _pulses = <SeatVisualPulse>[];
 
@@ -60,6 +58,7 @@ class SeatRenderStore {
   int? _conflictReplacementIndex;
   int? _sightlineFocusIndex;
   bool _showSightlineBeams = true;
+  bool _disposed = false;
 
   Venue? get venue => _venue;
   bool get isInitialized => _venue != null;
@@ -134,11 +133,17 @@ class SeatRenderStore {
     return true;
   }
 
-  void setSelectedIndices(Iterable<int> indices, {int? poppedSeatIndex, bool added = true}) {
+  void setSelectedIndices(
+    Iterable<int> indices, {
+    int? poppedSeatIndex,
+    bool added = true,
+  }) {
     _selectedIndices
       ..clear()
       ..addAll(indices);
-    if (poppedSeatIndex != null && poppedSeatIndex >= 0 && poppedSeatIndex < _seats.length) {
+    if (poppedSeatIndex != null &&
+        poppedSeatIndex >= 0 &&
+        poppedSeatIndex < _seats.length) {
       final seat = _seats[poppedSeatIndex];
       _addPulse(
         SeatVisualPulse(
@@ -181,7 +186,9 @@ class SeatRenderStore {
   }
 
   bool get hasActiveEffects =>
-      _pulses.isNotEmpty || _conflictLostIndex != null || _conflictReplacementIndex != null;
+      _pulses.isNotEmpty ||
+      _conflictLostIndex != null ||
+      _conflictReplacementIndex != null;
 
   void _removeFromAvailablePool(int seatIndex) {
     final pos = _seatToPoolPos[seatIndex];
@@ -203,14 +210,18 @@ class SeatRenderStore {
   }
 
   void _notifyMap() {
+    if (_disposed) return;
     (_MapRepaintNotifier.cast(repaintNotifier)).ping();
   }
 
   void _notifyEffects() {
+    if (_disposed) return;
     (_MapRepaintNotifier.cast(effectsNotifier)).ping();
   }
 
   void dispose() {
+    if (_disposed) return;
+    _disposed = true;
     repaintNotifier.dispose();
     effectsNotifier.dispose();
   }

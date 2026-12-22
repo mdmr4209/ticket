@@ -9,17 +9,19 @@ import 'package:stageseat/features/venue/domain/services/seat_recovery_service.d
 
 class SeatConflictAlert extends Equatable {
   const SeatConflictAlert({
+    required this.eventId,
     required this.lostSeat,
     required this.suggestion,
-    required this.occurredAt,
   });
 
+  /// Monotonic counter so BlocListener & AnimatedSwitcher always treat every
+  /// conflict as distinct, even on rapid consecutive ticks or fast tests.
+  final int eventId;
   final Seat lostSeat;
   final SeatRecoverySuggestion? suggestion;
-  final DateTime occurredAt;
 
   @override
-  List<Object?> get props => [lostSeat, suggestion, occurredAt];
+  List<Object?> get props => [eventId, lostSeat, suggestion];
 }
 
 class BookingState extends Equatable {

@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'package:stageseat/features/venue/domain/repositories/live_demand_source.dart';
 
-/// Emits a tick every 2–4 seconds simulating another buyer purchasing a random
-/// available seat in real time.
-class LiveDemandSimulator {
+/// Production Stream-backed demand simulator emitting a tick every 2–4 seconds.
+class LiveDemandSimulator implements LiveDemandSource {
   LiveDemandSimulator({
     math.Random? random,
     this.minIntervalMs = 2000,
@@ -14,19 +14,25 @@ class LiveDemandSimulator {
   final int minIntervalMs;
   final int maxIntervalMs;
 
+  final StreamController<int?> _controller = StreamController<int?>.broadcast();
   Timer? _timer;
   bool _running = false;
-  void Function()? _onTick;
+  bool _disposed = false;
 
+  @override
+  Stream<int?> get stream => _controller.stream;
+
+  @override
   bool get isRunning => _running;
 
-  void start(void Function() onTick) {
-    _onTick = onTick;
-    if (_running) return;
+  @override
+  void start() {
+    if (_disposed || _running) return;
     _running = true;
     _scheduleNext();
   }
 
+  @override
   void pause() {
     _running = false;
     _timer?.cancel();
@@ -34,18 +40,47 @@ class LiveDemandSimulator {
   }
 
   void _scheduleNext() {
-    if (!_running) return;
+    if (!_running || _disposed) return;
     final span = math.max(1, maxIntervalMs - minIntervalMs + 1);
     final delayMs = minIntervalMs + _random.nextInt(span);
     _timer = Timer(Duration(milliseconds: delayMs), () {
-      if (!_running) return;
-      _onTick?.call();
+      if (!_running || _disposed || _controller.isClosed) return;
+      _controller.add(null);
       _scheduleNext();
     });
   }
 
-  void dispose() {
+  @override
+  Future<void> dispose() async {
+    if (_disposed) return;
+    _disposed = true;
     pause();
-    _onTick = null;
+    await _controller.close();
+  }
+}
+
+/// Deterministic Stream adapter for unit and widget tests using a caller-owned
+/// [StreamController<int?>].
+class StreamLiveDemandSource implements LiveDemandSource {
+  StreamLiveDemandSource(this._stream);
+
+  final Stream<int?> _stream;
+  bool _running = true;
+
+  @override
+  Stream<int?> get stream => _stream;
+
+  @override
+  bool get isRunning => _running;
+
+  @override
+  void start() => _running = true;
+
+  @override
+  void pause() => _running = false;
+
+  @override
+  Future<void> dispose() async {
+    _running = false;
   }
 }

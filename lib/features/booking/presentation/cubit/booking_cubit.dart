@@ -1,13 +1,14 @@
+import 'dart:async';
 import 'dart:math' as math;
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:stageseat/features/booking/presentation/providers/booking_state.dart';
-import 'package:stageseat/features/booking/presentation/providers/seat_render_store.dart';
-import 'package:stageseat/features/venue/data/repositories/live_demand_simulator.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:stageseat/features/booking/presentation/cubit/booking_state.dart';
+import 'package:stageseat/features/booking/presentation/cubit/seat_render_store.dart';
 import 'package:stageseat/features/venue/domain/entities/booking_ticket.dart';
 import 'package:stageseat/features/venue/domain/entities/seat.dart';
 import 'package:stageseat/features/venue/domain/entities/seat_status.dart';
 import 'package:stageseat/features/venue/domain/entities/seat_tier.dart';
 import 'package:stageseat/features/venue/domain/entities/venue.dart';
+import 'package:stageseat/features/venue/domain/repositories/live_demand_source.dart';
 import 'package:stageseat/features/venue/domain/repositories/venue_repository.dart';
 import 'package:stageseat/features/venue/domain/services/adjacent_seat_finder.dart';
 import 'package:stageseat/features/venue/domain/services/pricing_calculator.dart';
@@ -22,11 +23,13 @@ enum SeatTapOutcome {
   notReady,
 }
 
-class BookingNotifier extends StateNotifier<BookingState> {
-  BookingNotifier({
+/// Core Cubit orchestrating venue loading, seat selection, live-demand Stream
+/// updates, empathetic conflict recovery, sightline preview, and booking confirmation.
+class BookingCubit extends Cubit<BookingState> {
+  BookingCubit({
     required VenueRepository repository,
     required SeatRenderStore renderStore,
-    required LiveDemandSimulator demandSimulator,
+    required LiveDemandSource demandSource,
     PricingCalculator pricingCalculator = const PricingCalculator(),
     SeatRecoveryService recoveryService = const SeatRecoveryService(),
     SightlineCalculator sightlineCalculator = const SightlineCalculator(),
@@ -36,7 +39,7 @@ class BookingNotifier extends StateNotifier<BookingState> {
     bool autoStartLiveDemand = true,
   })  : _repository = repository,
         _renderStore = renderStore,
-        _demandSimulator = demandSimulator,
+        _demandSource = demandSource,
         _pricingCalculator = pricingCalculator,
         _recoveryService = recoveryService,
         _sightlineCalculator = sightlineCalculator,
@@ -61,6 +64,7 @@ class BookingNotifier extends StateNotifier<BookingState> {
             liveDemandActive: autoStartLiveDemand,
           ),
         ) {
+    _demandSub = _demandSource.stream.listen(_onLiveDemandEvent);
     if (autoLoad) {
       loadVenue();
     }
@@ -68,7 +72,7 @@ class BookingNotifier extends StateNotifier<BookingState> {
 
   final VenueRepository _repository;
   final SeatRenderStore _renderStore;
-  final LiveDemandSimulator _demandSimulator;
+  final LiveDemandSource _demandSource;
   final PricingCalculator _pricingCalculator;
   final SeatRecoveryService _recoveryService;
   final SightlineCalculator _sightlineCalculator;
@@ -76,33 +80,37 @@ class BookingNotifier extends StateNotifier<BookingState> {
   final math.Random _random;
   final bool _autoStartLiveDemand;
 
+  StreamSubscription<int?>? _demandSub;
+  int _conflictSeq = 0;
+
   SeatRenderStore get renderStore => _renderStore;
 
   Future<void> loadVenue() async {
     final venue = await _repository.loadVenue();
-    if (!mounted) return;
+    if (isClosed) return;
     initializeWithVenue(venue);
   }
 
-  /// Synchronously seeds the notifier with a parsed [Venue] (useful for tests
-  /// and preloaded snapshots).
+  /// Synchronously seeds the Cubit with a parsed [Venue] (also used in tests).
   void initializeWithVenue(Venue venue) {
     _renderStore.initialize(venue);
-    state = state.copyWith(
-      isVenueLoaded: true,
-      meta: venue.meta,
-      priceByTier: venue.priceByTier,
-      availableCount: _renderStore.availableCount,
-      totalSeatCount: venue.seats.length,
-      selectedSeats: const [],
-      pricing: PricingSummary.empty,
-      clearConflict: true,
-      clearSightline: true,
-      clearStatusMessage: true,
+    emit(
+      state.copyWith(
+        isVenueLoaded: true,
+        meta: venue.meta,
+        priceByTier: venue.priceByTier,
+        availableCount: _renderStore.availableCount,
+        totalSeatCount: venue.seats.length,
+        selectedSeats: const [],
+        pricing: PricingSummary.empty,
+        clearConflict: true,
+        clearSightline: true,
+        clearStatusMessage: true,
+      ),
     );
 
     if (_autoStartLiveDemand) {
-      _demandSimulator.start(_onLiveDemandTick);
+      _demandSource.start();
     }
   }
 
@@ -126,48 +134,56 @@ class BookingNotifier extends StateNotifier<BookingState> {
     }
 
     if (currentStatus != SeatStatus.available) {
-      state = state.copyWith(
-        statusMessage: currentStatus == SeatStatus.sold
-            ? '${seat.shortLabel} is already sold'
-            : '${seat.shortLabel} is reserved by venue',
+      emit(
+        state.copyWith(
+          statusMessage: currentStatus == SeatStatus.sold
+              ? '${seat.shortLabel} is already sold'
+              : '${seat.shortLabel} is reserved by venue',
+        ),
       );
       return SeatTapOutcome.unavailable;
     }
 
     if (currentSelected.length >= state.maxSeats) {
-      state = state.copyWith(
-        limitReachedCount: state.limitReachedCount + 1,
-        statusMessage: 'Maximum ${state.maxSeats} seats per order',
+      emit(
+        state.copyWith(
+          limitReachedCount: state.limitReachedCount + 1,
+          statusMessage: 'Maximum ${state.maxSeats} seats per order',
+        ),
       );
       return SeatTapOutcome.limitReached;
     }
 
     currentSelected.add(seat);
-    _commitSelection(currentSelected, poppedSeatIndex: seatIndex, added: true);
-
-    // If user manually picks the suggested recovery seat, resolve the conflict cleanly.
-    if (state.activeConflict?.suggestion?.replacementSeat.index == seatIndex) {
-      dismissConflict();
+    final resolvedSuggestedConflict =
+        state.activeConflict?.suggestion?.replacementSeat.index == seatIndex;
+    if (resolvedSuggestedConflict) {
+      _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
     }
-
+    _commitSelection(
+      currentSelected,
+      poppedSeatIndex: seatIndex,
+      added: true,
+      clearConflict: resolvedSuggestedConflict,
+    );
     return SeatTapOutcome.selected;
   }
 
   void removeSelectedSeat(int seatIndex) {
-    final updated =
-        state.selectedSeats.where((s) => s.index != seatIndex).toList(growable: false);
+    final updated = state.selectedSeats
+        .where((s) => s.index != seatIndex)
+        .toList(growable: false);
     if (updated.length == state.selectedSeats.length) return;
     _commitSelection(updated, poppedSeatIndex: seatIndex, added: false);
   }
 
   void clearSelection() {
     if (state.selectedSeats.isEmpty) return;
-    _commitSelection(const []);
-    dismissConflict();
+    _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
+    _commitSelection(const [], clearConflict: true);
   }
 
   /// Selects the best contiguous block of [partySize] seats together.
-  /// Returns the selected seats so the viewport can fly smoothly to them.
   List<Seat> pickBestSeatsTogether(int partySize, {SeatTier? tier}) {
     final venue = _renderStore.venue;
     if (venue == null) return const [];
@@ -181,16 +197,22 @@ class BookingNotifier extends StateNotifier<BookingState> {
     );
 
     if (block.isEmpty) {
-      state = state.copyWith(
-        statusMessage: 'No $clampedSize adjacent seats found in this filter',
+      emit(
+        state.copyWith(
+          statusMessage: 'No $clampedSize adjacent seats found in this filter',
+        ),
       );
       return const [];
     }
 
-    dismissConflict();
-    _commitSelection(block, poppedSeatIndex: block.first.index, added: true);
-    state = state.copyWith(
-      statusMessage: 'Found $clampedSize together in ${block.first.section} · Row ${block.first.row}',
+    _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
+    _commitSelection(
+      block,
+      poppedSeatIndex: block.first.index,
+      added: true,
+      clearConflict: true,
+      statusMessage:
+          'Found $clampedSize together in ${block.first.section} · Row ${block.first.row}',
     );
     return block;
   }
@@ -198,15 +220,20 @@ class BookingNotifier extends StateNotifier<BookingState> {
   void setTierFilter(SeatTier? tier) {
     final next = state.activeTierFilter == tier ? null : tier;
     _renderStore.setFilters(tierFilter: next);
-    state = next == null
-        ? state.copyWith(clearTierFilter: true)
-        : state.copyWith(activeTierFilter: next);
+    emit(
+      next == null
+          ? state.copyWith(clearTierFilter: true)
+          : state.copyWith(activeTierFilter: next),
+    );
   }
 
   void toggleAccessibleOnly() {
     final next = !state.accessibleOnly;
-    _renderStore.setFilters(tierFilter: state.activeTierFilter, accessibleOnly: next);
-    state = state.copyWith(accessibleOnly: next);
+    _renderStore.setFilters(
+      tierFilter: state.activeTierFilter,
+      accessibleOnly: next,
+    );
+    emit(state.copyWith(accessibleOnly: next));
   }
 
   void toggleSightlineBeams() {
@@ -215,13 +242,14 @@ class BookingNotifier extends StateNotifier<BookingState> {
       focusIndex: state.focusedSightline?.seat.index,
       showBeams: next,
     );
-    state = state.copyWith(showSightlineBeams: next);
+    emit(state.copyWith(showSightlineBeams: next));
   }
 
-  /// Opens or updates the Live Stage Sightline Preview for [seatIndex].
   void inspectSightlineForSeat(int seatIndex) {
     final venue = _renderStore.venue;
-    if (venue == null || seatIndex < 0 || seatIndex >= _renderStore.seats.length) {
+    if (venue == null ||
+        seatIndex < 0 ||
+        seatIndex >= _renderStore.seats.length) {
       return;
     }
     final seat = _renderStore.seats[seatIndex];
@@ -230,7 +258,7 @@ class BookingNotifier extends StateNotifier<BookingState> {
       focusIndex: seatIndex,
       showBeams: state.showSightlineBeams,
     );
-    state = state.copyWith(focusedSightline: sightline);
+    emit(state.copyWith(focusedSightline: sightline));
   }
 
   void closeSightlinePreview() {
@@ -238,35 +266,35 @@ class BookingNotifier extends StateNotifier<BookingState> {
       focusIndex: null,
       showBeams: state.showSightlineBeams,
     );
-    state = state.copyWith(clearSightline: true);
+    emit(state.copyWith(clearSightline: true));
   }
 
   void toggleLiveDemand() {
     if (state.liveDemandActive) {
-      _demandSimulator.pause();
-      state = state.copyWith(liveDemandActive: false);
+      _demandSource.pause();
+      emit(state.copyWith(liveDemandActive: false));
     } else {
-      _demandSimulator.start(_onLiveDemandTick);
-      state = state.copyWith(liveDemandActive: true);
+      _demandSource.start();
+      emit(state.copyWith(liveDemandActive: true));
     }
   }
 
-  /// Processes a single live-demand purchase of [seatIndex].
-  /// Exposed publicly so unit tests and the live-demand conflict test trigger
-  /// can exercise exact conflict scenarios deterministically.
+  /// Processes a single external purchase of [seatIndex] atomically so the map
+  /// and conflict banner never disagree for a frame.
   void handleExternalSeatSold(int seatIndex) {
-    if (!state.isVenueLoaded ||
+    if (isClosed ||
+        !state.isVenueLoaded ||
         seatIndex < 0 ||
         seatIndex >= _renderStore.seats.length) {
       return;
     }
+    // Guard: ignore mutations for seats already sold/confirmed/blocked.
     if (_renderStore.statuses[seatIndex] != SeatStatus.available) return;
 
     final wasSelected = state.selectedSeats.any((s) => s.index == seatIndex);
     _renderStore.markSold(seatIndex, isConflict: wasSelected);
 
     if (!wasSelected) {
-      // Check if an active recovery suggestion was itself just sold — recompute silently!
       var updatedConflict = state.activeConflict;
       if (updatedConflict?.suggestion?.replacementSeat.index == seatIndex) {
         final recomputed = _recoveryService.findBestReplacement(
@@ -277,9 +305,9 @@ class BookingNotifier extends StateNotifier<BookingState> {
           priceByTier: state.priceByTier,
         );
         updatedConflict = SeatConflictAlert(
+          eventId: updatedConflict.eventId,
           lostSeat: updatedConflict.lostSeat,
           suggestion: recomputed,
-          occurredAt: updatedConflict.occurredAt,
         );
         _renderStore.setConflictHighlight(
           lostIndex: updatedConflict.lostSeat.index,
@@ -287,15 +315,17 @@ class BookingNotifier extends StateNotifier<BookingState> {
         );
       }
 
-      state = state.copyWith(
-        availableCount: _renderStore.availableCount,
-        recentSalesCount: state.recentSalesCount + 1,
-        activeConflict: updatedConflict,
+      emit(
+        state.copyWith(
+          availableCount: _renderStore.availableCount,
+          recentSalesCount: state.recentSalesCount + 1,
+          activeConflict: updatedConflict,
+        ),
       );
       return;
     }
 
-    // Conflict: another buyer snatched one of the user's selected seats!
+    // Conflict: another buyer purchased one of the user's selected seats!
     final lostSeat = _renderStore.seats[seatIndex];
     final remaining = state.selectedSeats
         .where((s) => s.index != seatIndex)
@@ -321,37 +351,37 @@ class BookingNotifier extends StateNotifier<BookingState> {
       priceByTier: state.priceByTier,
     );
 
-    state = state.copyWith(
-      availableCount: _renderStore.availableCount,
-      recentSalesCount: state.recentSalesCount + 1,
-      selectedSeats: remaining,
-      pricing: pricing,
-      activeConflict: SeatConflictAlert(
-        lostSeat: lostSeat,
-        suggestion: suggestion,
-        occurredAt: DateTime.now(),
+    // Single atomic emit: remove stolen seat + publish conflict notice together
+    emit(
+      state.copyWith(
+        availableCount: _renderStore.availableCount,
+        recentSalesCount: state.recentSalesCount + 1,
+        selectedSeats: remaining,
+        pricing: pricing,
+        activeConflict: SeatConflictAlert(
+          eventId: ++_conflictSeq,
+          lostSeat: lostSeat,
+          suggestion: suggestion,
+        ),
+        clearSightline: state.focusedSightline?.seat.index == seatIndex,
       ),
-      clearSightline: state.focusedSightline?.seat.index == seatIndex,
     );
   }
 
-  /// Helper for demoing/verifying conflict recovery on demand: sells the most
-  /// recently selected seat via the exact same conflict pipeline.
+  /// Demo/verification helper: runs the exact conflict pipeline on the latest
+  /// selected seat.
   bool simulateConflictOnSelection() {
     if (state.selectedSeats.isEmpty) return false;
-    final target = state.selectedSeats.last;
-    handleExternalSeatSold(target.index);
+    handleExternalSeatSold(state.selectedSeats.last.index);
     return true;
   }
 
-  /// Accepts the smart replacement seat in 1 tap. Returns the newly added seat
-  /// (so the viewport can pan smoothly to it), or `null` if none available.
+  /// Accepts the smart replacement seat in 1 tap (re-validating availability).
   Seat? acceptConflictRecovery() {
     final conflict = state.activeConflict;
     if (conflict == null) return null;
 
     var replacement = conflict.suggestion?.replacementSeat;
-    // Double-check replacement wasn't sold milliseconds ago
     if (replacement == null ||
         _renderStore.statuses[replacement.index] != SeatStatus.available) {
       final fresh = _recoveryService.findBestReplacement(
@@ -364,16 +394,29 @@ class BookingNotifier extends StateNotifier<BookingState> {
       replacement = fresh?.replacementSeat;
     }
 
-    dismissConflict();
+    _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
+
     if (replacement == null) {
-      state = state.copyWith(statusMessage: 'No replacement seats remain available');
+      emit(
+        state.copyWith(
+          clearConflict: true,
+          statusMessage: 'No replacement seats remain available',
+        ),
+      );
       return null;
     }
 
-    if (state.selectedSeats.length >= state.maxSeats) return null;
+    if (state.selectedSeats.length >= state.maxSeats) {
+      emit(state.copyWith(clearConflict: true));
+      return null;
+    }
+
     final updated = [...state.selectedSeats, replacement];
-    _commitSelection(updated, poppedSeatIndex: replacement.index, added: true);
-    state = state.copyWith(
+    _commitSelection(
+      updated,
+      poppedSeatIndex: replacement.index,
+      added: true,
+      clearConflict: true,
       statusMessage: 'Swapped to ${replacement.shortLabel}',
     );
     return replacement;
@@ -384,24 +427,22 @@ class BookingNotifier extends StateNotifier<BookingState> {
       return;
     }
     _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
-    state = state.copyWith(clearConflict: true);
+    emit(state.copyWith(clearConflict: true));
   }
 
   void clearStatusMessage() {
     if (state.statusMessage != null) {
-      state = state.copyWith(clearStatusMessage: true);
+      emit(state.copyWith(clearStatusMessage: true));
     }
   }
 
-  /// Confirms the user's booking, marks all selected seats permanently sold,
-  /// clears selection, and generates a concert pass [BookingTicket].
+  /// Locks confirmed seats as sold and returns the generated [BookingTicket].
   BookingTicket? confirmBooking({
     required String attendeeName,
     required String attendeeEmail,
   }) {
     if (state.selectedSeats.isEmpty) return null;
 
-    // Verify all selected seats are still available right before commit
     final confirmedSeats = <Seat>[];
     for (final seat in state.selectedSeats) {
       if (_renderStore.statuses[seat.index] == SeatStatus.available) {
@@ -419,12 +460,14 @@ class BookingNotifier extends StateNotifier<BookingState> {
       priceByTier: state.priceByTier,
     );
 
-    final code = _generateBookingCode(confirmedSeats);
     final ticket = BookingTicket(
-      bookingCode: code,
+      bookingCode: _generateBookingCode(confirmedSeats),
       confirmedAt: DateTime.now(),
-      attendeeName: attendeeName.trim().isEmpty ? 'Concert Guest' : attendeeName.trim(),
-      attendeeEmail: attendeeEmail.trim().isEmpty ? 'guest@stageseat.app' : attendeeEmail.trim(),
+      attendeeName:
+          attendeeName.trim().isEmpty ? 'Concert Guest' : attendeeName.trim(),
+      attendeeEmail: attendeeEmail.trim().isEmpty
+          ? 'guest@stageseat.app'
+          : attendeeEmail.trim(),
       eventName: state.meta.displayEventName,
       venueName: state.meta.displayVenueName,
       eventDate: state.meta.eventDate,
@@ -434,36 +477,44 @@ class BookingNotifier extends StateNotifier<BookingState> {
 
     _renderStore.setSelectedIndices(const []);
     _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
-    _renderStore.setSightlineState(focusIndex: null, showBeams: state.showSightlineBeams);
+    _renderStore.setSightlineState(
+      focusIndex: null,
+      showBeams: state.showSightlineBeams,
+    );
 
-    state = state.copyWith(
-      availableCount: _renderStore.availableCount,
-      selectedSeats: const [],
-      pricing: PricingSummary.empty,
-      clearConflict: true,
-      clearSightline: true,
-      clearStatusMessage: true,
-      lastTicket: ticket,
+    emit(
+      state.copyWith(
+        availableCount: _renderStore.availableCount,
+        selectedSeats: const [],
+        pricing: PricingSummary.empty,
+        clearConflict: true,
+        clearSightline: true,
+        clearStatusMessage: true,
+        lastTicket: ticket,
+      ),
     );
 
     return ticket;
   }
 
-  void _onLiveDemandTick() {
-    if (!mounted || !state.isVenueLoaded) return;
-    final pickedIndex = _renderStore.pickRandomAvailableIndex(_random);
-    if (pickedIndex == null) {
-      _demandSimulator.pause();
-      state = state.copyWith(liveDemandActive: false);
+  void _onLiveDemandEvent(int? explicitSeatIndex) {
+    if (isClosed || !state.isVenueLoaded || !state.liveDemandActive) return;
+    final targetIndex =
+        explicitSeatIndex ?? _renderStore.pickRandomAvailableIndex(_random);
+    if (targetIndex == null) {
+      _demandSource.pause();
+      emit(state.copyWith(liveDemandActive: false));
       return;
     }
-    handleExternalSeatSold(pickedIndex);
+    handleExternalSeatSold(targetIndex);
   }
 
   void _commitSelection(
     List<Seat> nextSeats, {
     int? poppedSeatIndex,
     bool added = true,
+    bool clearConflict = false,
+    String? statusMessage,
   }) {
     final indices = nextSeats.map((s) => s.index).toSet();
     _renderStore.setSelectedIndices(
@@ -477,7 +528,6 @@ class BookingNotifier extends StateNotifier<BookingState> {
       priceByTier: state.priceByTier,
     );
 
-    // Keep sightline synced if the user already has the preview open
     var nextSightline = state.focusedSightline;
     var clearSightline = false;
     if (nextSightline != null) {
@@ -510,12 +560,16 @@ class BookingNotifier extends StateNotifier<BookingState> {
       }
     }
 
-    state = state.copyWith(
-      selectedSeats: List.unmodifiable(nextSeats),
-      pricing: pricing,
-      focusedSightline: clearSightline ? null : nextSightline,
-      clearSightline: clearSightline,
-      clearStatusMessage: true,
+    emit(
+      state.copyWith(
+        selectedSeats: List.unmodifiable(nextSeats),
+        pricing: pricing,
+        focusedSightline: clearSightline ? null : nextSightline,
+        clearSightline: clearSightline,
+        clearConflict: clearConflict,
+        statusMessage: statusMessage,
+        clearStatusMessage: statusMessage == null,
+      ),
     );
   }
 
@@ -534,8 +588,10 @@ class BookingNotifier extends StateNotifier<BookingState> {
   }
 
   @override
-  void dispose() {
-    _demandSimulator.dispose();
-    super.dispose();
+  Future<void> close() async {
+    await _demandSub?.cancel();
+    await _demandSource.dispose();
+    _renderStore.dispose();
+    return super.close();
   }
 }
