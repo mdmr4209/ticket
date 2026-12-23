@@ -1,28 +1,38 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:stageseat/presentation/config/themes/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
 import 'package:stageseat/core/utils/responsive_utils.dart';
-import 'package:stageseat/presentation/feature/booking/cubit/booking_cubit.dart';
-import 'package:stageseat/presentation/feature/booking/cubit/booking_state.dart';
-import 'package:stageseat/presentation/feature/booking/cubit/performance_overlay_cubit.dart';
-import 'package:stageseat/presentation/navigation/app_router.dart';
-import 'package:stageseat/presentation/feature/event_page/widgets/event_hero_stage.dart';
+import 'package:stageseat/di/injection_container.dart';
 import 'package:stageseat/domain/entities/seat_tier.dart';
 import 'package:stageseat/domain/entities/venue.dart';
+import 'package:stageseat/presentation/config/themes/app_colors.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/booking_cubit.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/performance_overlay_cubit.dart';
+import 'package:stageseat/presentation/feature/event_page/cubit/event_cubit.dart';
+import 'package:stageseat/presentation/feature/event_page/cubit/event_state.dart';
+import 'package:stageseat/presentation/feature/event_page/widgets/event_hero_stage.dart';
+import 'package:stageseat/presentation/navigation/app_router.dart';
 
 class EventScreen extends StatelessWidget {
   const EventScreen({super.key});
 
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider<EventCubit>(
+      create: (context) => sl<EventCubit>(param1: context.read<BookingCubit>()),
+      child: const _EventView(),
+    );
+  }
+}
+
+class _EventView extends StatelessWidget {
+  const _EventView();
+
   void _openSeatMap(BuildContext context, {SeatTier? initialTier}) {
-    if (initialTier != null) {
-      final cubit = context.read<BookingCubit>();
-      if (cubit.state.activeTierFilter != initialTier) {
-        cubit.setTierFilter(initialTier);
-      }
-    }
-    AppRouter.toSeatMap(context);
+    final eventCubit = context.read<EventCubit>();
+    if (!eventCubit.canEnterSeatMap(tier: initialTier)) return;
+    AppRouter.toSeatMap(context, initialTier: initialTier);
   }
 
   @override
@@ -151,19 +161,27 @@ class EventScreen extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              BlocSelector<BookingCubit, BookingState,
-                                  ({int available, int total})>(
+                              BlocSelector<
+                                  EventCubit,
+                                  EventState,
+                                  ({
+                                    String label,
+                                    bool isSoldOut,
+                                    bool isLow,
+                                  })>(
                                 selector: (s) => (
-                                  available: s.availableCount,
-                                  total: s.totalSeatCount,
+                                  label: s.demandBadgeLabel,
+                                  isSoldOut: s.isSoldOut,
+                                  isLow: s.isLowAvailability,
                                 ),
-                                builder: (_, counts) => _LiveDemandPill(
-                                  availableCount: counts.available,
-                                  totalSeats: counts.total,
+                                builder: (_, badge) => _LiveDemandPill(
+                                  label: badge.label,
+                                  isSoldOut: badge.isSoldOut,
+                                  isLowAvailability: badge.isLow,
                                 ),
                               ),
                               SizedBox(height: 10.r),
-                              BlocSelector<BookingCubit, BookingState, String>(
+                              BlocSelector<EventCubit, EventState, String>(
                                 selector: (s) => s.meta.displayEventName,
                                 builder: (context, eventName) => Text(
                                   eventName,
@@ -185,10 +203,21 @@ class EventScreen extends StatelessWidget {
                     constraints: BoxConstraints(maxWidth: 960.r),
                     child: Padding(
                       padding: EdgeInsets.fromLTRB(20.r, 6.r, 20.r, 36.r),
-                      child: BlocSelector<BookingCubit, BookingState,
-                          ({VenueMeta meta, Map<SeatTier, int> prices})>(
-                        selector: (s) =>
-                            (meta: s.meta, prices: s.priceByTier),
+                      child: BlocSelector<
+                          EventCubit,
+                          EventState,
+                          ({
+                            VenueMeta meta,
+                            Map<SeatTier, int> prices,
+                            bool canBook,
+                            String ctaLabel,
+                          })>(
+                        selector: (s) => (
+                          meta: s.meta,
+                          prices: s.priceByTier,
+                          canBook: s.canBook,
+                          ctaLabel: s.ctaLabel,
+                        ),
                         builder: (context, data) {
                           if (isTablet) {
                             return Row(
@@ -198,8 +227,10 @@ class EventScreen extends StatelessWidget {
                                   flex: 11,
                                   child: _EventOverviewColumn(
                                     venueName: data.meta.displayVenueName,
-                                    maxSeats: data.meta.maxSeatsPerOrder,
-                                    onBookPressed: () => _openSeatMap(context),
+                                    ctaLabel: data.ctaLabel,
+                                    onBookPressed: data.canBook
+                                        ? () => _openSeatMap(context)
+                                        : null,
                                   ),
                                 ),
                                 SizedBox(width: 24.r),
@@ -207,6 +238,7 @@ class EventScreen extends StatelessWidget {
                                   flex: 10,
                                   child: _TierPricingSection(
                                     priceByTier: data.prices,
+                                    enabled: data.canBook,
                                     onSelectTier: (tier) => _openSeatMap(
                                       context,
                                       initialTier: tier,
@@ -221,12 +253,15 @@ class EventScreen extends StatelessWidget {
                             children: [
                               _EventOverviewColumn(
                                 venueName: data.meta.displayVenueName,
-                                maxSeats: data.meta.maxSeatsPerOrder,
-                                onBookPressed: () => _openSeatMap(context),
+                                ctaLabel: data.ctaLabel,
+                                onBookPressed: data.canBook
+                                    ? () => _openSeatMap(context)
+                                    : null,
                               ),
                               SizedBox(height: 24.r),
                               _TierPricingSection(
                                 priceByTier: data.prices,
+                                enabled: data.canBook,
                                 onSelectTier: (tier) => _openSeatMap(
                                   context,
                                   initialTier: tier,
@@ -250,21 +285,29 @@ class EventScreen extends StatelessWidget {
 
 class _LiveDemandPill extends StatelessWidget {
   const _LiveDemandPill({
-    required this.availableCount,
-    required this.totalSeats,
+    required this.label,
+    required this.isSoldOut,
+    required this.isLowAvailability,
   });
 
-  final int availableCount;
-  final int totalSeats;
+  final String label;
+  final bool isSoldOut;
+  final bool isLowAvailability;
 
   @override
   Widget build(BuildContext context) {
+    final dotColor = isSoldOut
+        ? AppColors.conflict
+        : isLowAvailability
+            ? AppColors.stageGold
+            : AppColors.selected;
+
     return Container(
       padding: EdgeInsets.symmetric(horizontal: 10.r, vertical: 5.r),
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated.withValues(alpha: 0.9),
         borderRadius: BorderRadius.circular(20.r),
-        border: Border.all(color: AppColors.selected.withValues(alpha: 0.45)),
+        border: Border.all(color: dotColor.withValues(alpha: 0.45)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -272,15 +315,15 @@ class _LiveDemandPill extends StatelessWidget {
           Container(
             width: 7.r,
             height: 7.r,
-            decoration: const BoxDecoration(
-              color: AppColors.selected,
+            decoration: BoxDecoration(
+              color: dotColor,
               shape: BoxShape.circle,
             ),
           ),
           SizedBox(width: 7.r),
           Flexible(
             child: Text(
-              'LIVE DEMAND · $availableCount of $totalSeats seats open',
+              label,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
@@ -301,13 +344,13 @@ class _LiveDemandPill extends StatelessWidget {
 class _EventOverviewColumn extends StatelessWidget {
   const _EventOverviewColumn({
     required this.venueName,
-    required this.maxSeats,
+    required this.ctaLabel,
     required this.onBookPressed,
   });
 
   final String venueName;
-  final int maxSeats;
-  final VoidCallback onBookPressed;
+  final String ctaLabel;
+  final VoidCallback? onBookPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -367,7 +410,7 @@ class _EventOverviewColumn extends StatelessWidget {
             key: const ValueKey('select_seats_cta'),
             onPressed: onBookPressed,
             icon: Icon(Icons.event_seat_rounded, size: 20.r),
-            label: Text('Select Your Seats (Up to $maxSeats)'),
+            label: Text(ctaLabel),
           ),
         ),
       ],
@@ -433,10 +476,12 @@ class _InfoRow extends StatelessWidget {
 class _TierPricingSection extends StatelessWidget {
   const _TierPricingSection({
     required this.priceByTier,
+    required this.enabled,
     required this.onSelectTier,
   });
 
   final Map<SeatTier, int> priceByTier;
+  final bool enabled;
   final ValueChanged<SeatTier> onSelectTier;
 
   @override
@@ -468,7 +513,7 @@ class _TierPricingSection extends StatelessWidget {
         SizedBox(height: 12.r),
         for (final tier in SeatTier.values) ...[
           InkWell(
-            onTap: () => onSelectTier(tier),
+            onTap: enabled ? () => onSelectTier(tier) : null,
             borderRadius: BorderRadius.circular(14.r),
             child: Container(
               margin: EdgeInsets.only(bottom: 10.r),

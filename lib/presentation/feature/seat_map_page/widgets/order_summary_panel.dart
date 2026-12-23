@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/presentation/config/themes/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
-import 'package:stageseat/presentation/feature/booking/cubit/booking_state.dart';
+import 'package:stageseat/presentation/feature/seat_map_page/cubit/seat_map_state.dart';
 import 'package:stageseat/domain/entities/seat.dart';
 
 /// Draggable bottom sheet for phones: always starts tucked compactly at the
@@ -24,7 +24,7 @@ class PhoneOrderBottomSheet extends StatelessWidget {
     this.onSimulateConflict,
   });
 
-  final BookingState state;
+  final SeatMapState state;
   final DraggableScrollableController controller;
   final double availableHeight;
   final double collapsedHeight;
@@ -322,7 +322,7 @@ class OrderSummaryPanel extends StatelessWidget {
     this.onSimulateConflict,
   });
 
-  final BookingState state;
+  final SeatMapState state;
   final ValueChanged<int> onRemoveSeat;
   final ValueChanged<Seat> onInspectSeat;
   final VoidCallback onClearAll;
@@ -631,7 +631,7 @@ class _SelectedSeatsList extends StatelessWidget {
 class _TierBreakdownCard extends StatelessWidget {
   const _TierBreakdownCard({required this.state});
 
-  final BookingState state;
+  final SeatMapState state;
 
   @override
   Widget build(BuildContext context) {

@@ -2,7 +2,6 @@ import 'package:equatable/equatable.dart';
 import 'package:stageseat/domain/entities/booking_ticket.dart';
 import 'package:stageseat/domain/entities/seat.dart';
 import 'package:stageseat/domain/entities/seat_tier.dart';
-import 'package:stageseat/domain/entities/stage_sightline.dart';
 import 'package:stageseat/domain/entities/venue.dart';
 import 'package:stageseat/domain/services/pricing_calculator.dart';
 import 'package:stageseat/domain/services/seat_recovery_service.dart';
@@ -24,6 +23,14 @@ class SeatConflictAlert extends Equatable {
   List<Object?> get props => [eventId, lostSeat, suggestion];
 }
 
+/// Shared cross-screen booking session state (live venue inventory, selected
+/// seats, live pricing, active conflict alert, and last confirmed ticket).
+///
+/// Page-specific logic & UI state live in each feature's own Cubit:
+/// - `EventCubit` (event availability conditions & booking entry)
+/// - `SeatMapCubit` (tier/accessibility filters, sightline preview, Quick Pick)
+/// - `CheckoutCubit` (form validation, inline conflict guard, submission flow)
+/// - `TicketCubit` (pass saving, copy state, feedback)
 class BookingState extends Equatable {
   const BookingState({
     required this.isVenueLoaded,
@@ -34,11 +41,7 @@ class BookingState extends Equatable {
     required this.recentSalesCount,
     required this.selectedSeats,
     required this.pricing,
-    this.activeTierFilter,
-    this.accessibleOnly = false,
     this.activeConflict,
-    this.focusedSightline,
-    this.showSightlineBeams = true,
     this.limitReachedCount = 0,
     this.statusMessage,
     this.lastTicket,
@@ -53,11 +56,7 @@ class BookingState extends Equatable {
   final int recentSalesCount;
   final List<Seat> selectedSeats;
   final PricingSummary pricing;
-  final SeatTier? activeTierFilter;
-  final bool accessibleOnly;
   final SeatConflictAlert? activeConflict;
-  final StageSightline? focusedSightline;
-  final bool showSightlineBeams;
   final int limitReachedCount;
   final String? statusMessage;
   final BookingTicket? lastTicket;
@@ -77,14 +76,8 @@ class BookingState extends Equatable {
     int? recentSalesCount,
     List<Seat>? selectedSeats,
     PricingSummary? pricing,
-    SeatTier? activeTierFilter,
-    bool clearTierFilter = false,
-    bool? accessibleOnly,
     SeatConflictAlert? activeConflict,
     bool clearConflict = false,
-    StageSightline? focusedSightline,
-    bool clearSightline = false,
-    bool? showSightlineBeams,
     int? limitReachedCount,
     String? statusMessage,
     bool clearStatusMessage = false,
@@ -100,15 +93,8 @@ class BookingState extends Equatable {
       recentSalesCount: recentSalesCount ?? this.recentSalesCount,
       selectedSeats: selectedSeats ?? this.selectedSeats,
       pricing: pricing ?? this.pricing,
-      activeTierFilter:
-          clearTierFilter ? null : (activeTierFilter ?? this.activeTierFilter),
-      accessibleOnly: accessibleOnly ?? this.accessibleOnly,
       activeConflict:
           clearConflict ? null : (activeConflict ?? this.activeConflict),
-      focusedSightline: clearSightline
-          ? null
-          : (focusedSightline ?? this.focusedSightline),
-      showSightlineBeams: showSightlineBeams ?? this.showSightlineBeams,
       limitReachedCount: limitReachedCount ?? this.limitReachedCount,
       statusMessage:
           clearStatusMessage ? null : (statusMessage ?? this.statusMessage),
@@ -127,11 +113,7 @@ class BookingState extends Equatable {
         recentSalesCount,
         selectedSeats,
         pricing,
-        activeTierFilter,
-        accessibleOnly,
         activeConflict,
-        focusedSightline,
-        showSightlineBeams,
         limitReachedCount,
         statusMessage,
         lastTicket,

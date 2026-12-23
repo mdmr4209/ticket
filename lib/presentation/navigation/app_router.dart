@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:stageseat/domain/entities/booking_ticket.dart';
+import 'package:stageseat/domain/entities/seat_tier.dart';
 import 'package:stageseat/presentation/feature/checkout_page/view/checkout_screen.dart';
 import 'package:stageseat/presentation/feature/event_page/view/event_screen.dart';
 import 'package:stageseat/presentation/feature/seat_map_page/view/seat_map_screen.dart';
@@ -21,28 +22,32 @@ class AppRouter {
         ),
         GoRoute(
           path: RoutePath.seatMap,
-          pageBuilder: (_, state) => CustomTransitionPage<void>(
-            key: state.pageKey,
-            transitionDuration: const Duration(milliseconds: 300),
-            reverseTransitionDuration: const Duration(milliseconds: 240),
-            child: const SeatMapScreen(),
-            transitionsBuilder: (_, animation, __, child) {
-              final curved = CurvedAnimation(
-                parent: animation,
-                curve: Curves.easeOutCubic,
-              );
-              return FadeTransition(
-                opacity: curved,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 0.04),
-                    end: Offset.zero,
-                  ).animate(curved),
-                  child: child,
-                ),
-              );
-            },
-          ),
+          pageBuilder: (_, state) {
+            final initialTier =
+                state.extra is SeatTier ? state.extra as SeatTier : null;
+            return CustomTransitionPage<void>(
+              key: state.pageKey,
+              transitionDuration: const Duration(milliseconds: 300),
+              reverseTransitionDuration: const Duration(milliseconds: 240),
+              child: SeatMapScreen(initialTierFilter: initialTier),
+              transitionsBuilder: (_, animation, __, child) {
+                final curved = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                );
+                return FadeTransition(
+                  opacity: curved,
+                  child: SlideTransition(
+                    position: Tween<Offset>(
+                      begin: const Offset(0, 0.04),
+                      end: Offset.zero,
+                    ).animate(curved),
+                    child: child,
+                  ),
+                );
+              },
+            );
+          },
         ),
         GoRoute(
           path: RoutePath.checkout,
@@ -78,9 +83,9 @@ class AppRouter {
     );
   }
 
-  static void toSeatMap(BuildContext context) {
+  static void toSeatMap(BuildContext context, {SeatTier? initialTier}) {
     if (context.mounted) {
-      context.push(RoutePath.seatMap);
+      context.push(RoutePath.seatMap, extra: initialTier);
     }
   }
 

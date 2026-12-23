@@ -2,34 +2,57 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:stageseat/presentation/config/themes/app_colors.dart';
 import 'package:stageseat/core/utils/responsive_utils.dart';
-import 'package:stageseat/presentation/feature/booking/cubit/booking_cubit.dart';
-import 'package:stageseat/presentation/feature/booking/cubit/booking_state.dart';
-import 'package:stageseat/presentation/feature/booking/cubit/performance_overlay_cubit.dart';
-import 'package:stageseat/presentation/navigation/app_router.dart';
-import 'package:stageseat/presentation/feature/seat_map_page/widgets/conflict_recovery_banner.dart';
-import 'package:stageseat/presentation/feature/seat_map_page/widgets/order_summary_panel.dart';
-import 'package:stageseat/presentation/feature/seat_map_page/widgets/seat_map_viewport.dart';
-import 'package:stageseat/presentation/feature/seat_map_page/widgets/stage_sightline_sheet.dart';
-import 'package:stageseat/presentation/feature/seat_map_page/widgets/tier_legend_bar.dart';
+import 'package:stageseat/di/injection_container.dart';
 import 'package:stageseat/domain/entities/seat.dart';
 import 'package:stageseat/domain/entities/seat_status.dart';
 import 'package:stageseat/domain/entities/seat_tier.dart';
 import 'package:stageseat/domain/entities/stage_sightline.dart';
 import 'package:stageseat/domain/entities/venue.dart';
+import 'package:stageseat/presentation/config/themes/app_colors.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/booking_cubit.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/booking_state.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/performance_overlay_cubit.dart';
+import 'package:stageseat/presentation/feature/seat_map_page/cubit/seat_map_cubit.dart';
+import 'package:stageseat/presentation/feature/seat_map_page/cubit/seat_map_state.dart';
+import 'package:stageseat/presentation/feature/seat_map_page/widgets/conflict_recovery_banner.dart';
+import 'package:stageseat/presentation/feature/seat_map_page/widgets/order_summary_panel.dart';
+import 'package:stageseat/presentation/feature/seat_map_page/widgets/seat_map_viewport.dart';
+import 'package:stageseat/presentation/feature/seat_map_page/widgets/stage_sightline_sheet.dart';
+import 'package:stageseat/presentation/feature/seat_map_page/widgets/tier_legend_bar.dart';
+import 'package:stageseat/presentation/navigation/app_router.dart';
 
-/// Interactive Seat Map screen using granular `BlocSelector` scoping and
-/// `flutter_screenutil` scaling so live demand ticks (every 2–4s) repaint ONLY
-/// the seat CustomPainter and the tiny "open" counter pill.
-class SeatMapScreen extends StatefulWidget {
-  const SeatMapScreen({super.key});
+/// Interactive Seat Map screen powered by its dedicated [SeatMapCubit] with
+/// granular `BlocSelector` scoping so 2–4s live demand ticks repaint ONLY the
+/// seat CustomPainter and the tiny "open" counter pill.
+class SeatMapScreen extends StatelessWidget {
+  const SeatMapScreen({
+    super.key,
+    this.initialTierFilter,
+  });
+
+  final SeatTier? initialTierFilter;
 
   @override
-  State<SeatMapScreen> createState() => _SeatMapScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider<SeatMapCubit>(
+      create: (context) => sl<SeatMapCubit>(
+        param1: context.read<BookingCubit>(),
+        param2: initialTierFilter,
+      ),
+      child: const _SeatMapView(),
+    );
+  }
 }
 
-class _SeatMapScreenState extends State<SeatMapScreen> {
+class _SeatMapView extends StatefulWidget {
+  const _SeatMapView();
+
+  @override
+  State<_SeatMapView> createState() => _SeatMapViewState();
+}
+
+class _SeatMapViewState extends State<_SeatMapView> {
   final SeatMapCameraController _cameraController = SeatMapCameraController();
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
@@ -51,69 +74,61 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
   }
 
   void _onSeatTap(int seatIndex) {
-    final outcome = context.read<BookingCubit>().toggleSeatByIndex(seatIndex);
+    final outcome = context.read<SeatMapCubit>().toggleSeatByIndex(seatIndex);
     if (outcome == SeatTapOutcome.limitReached) {
       HapticFeedback.heavyImpact();
     }
   }
 
   void _onSeatLongPress(int seatIndex) {
-    final cubit = context.read<BookingCubit>();
-    cubit.inspectSightlineForSeat(seatIndex);
-    final seats = cubit.renderStore.seats;
-    if (seatIndex >= 0 && seatIndex < seats.length) {
-      final seat = seats[seatIndex];
+    final seat = context.read<SeatMapCubit>().inspectSightlineForSeat(seatIndex);
+    if (seat != null) {
       _cameraController.focusOnPoint(Offset(seat.x, seat.y), targetScale: 2.6);
     }
   }
 
   void _inspectSeat(Seat seat) {
     _collapsePhoneSheet();
-    context.read<BookingCubit>().inspectSightlineForSeat(seat.index);
+    context.read<SeatMapCubit>().inspectSightlineForSeat(seat.index);
     _cameraController.focusOnPoint(Offset(seat.x, seat.y), targetScale: 3.0);
   }
 
   void _cycleSelectedSightline() {
-    final state = context.read<BookingCubit>().state;
-    if (state.selectedSeats.length <= 1) return;
-    final currentIdx = state.focusedSightline?.seat.index;
-    final pos = state.selectedSeats.indexWhere((s) => s.index == currentIdx);
-    final nextSeat =
-        state.selectedSeats[(pos + 1) % state.selectedSeats.length];
-    _inspectSeat(nextSeat);
-  }
-
-  void _findSeatsTogether(int count) {
-    final picked = context.read<BookingCubit>().pickBestSeatsTogether(count);
-    if (picked.isNotEmpty) {
-      HapticFeedback.mediumImpact();
+    final nextSeat = context.read<SeatMapCubit>().cycleSelectedSightline();
+    if (nextSeat != null) {
       _collapsePhoneSheet();
-      final minX = picked.first.x;
-      final maxX = picked.last.x;
-      final y = picked.first.y;
-      _cameraController.focusOnRect(
-        Rect.fromLTRB(minX - 24, y - 24, maxX + 24, y + 24),
+      _cameraController.focusOnPoint(
+        Offset(nextSeat.x, nextSeat.y),
+        targetScale: 3.0,
       );
     }
   }
 
+  void _findSeatsTogether(int count) {
+    final cubit = context.read<SeatMapCubit>();
+    final picked = cubit.pickBestSeatsTogether(count);
+    if (picked.isNotEmpty) {
+      HapticFeedback.mediumImpact();
+      _collapsePhoneSheet();
+      _cameraController.focusOnRect(cubit.boundsForSeats(picked));
+    }
+  }
+
   void _locateConflict(SeatConflictAlert conflict) {
-    final lost = conflict.lostSeat;
-    final repl = conflict.suggestion?.replacementSeat;
-    if (repl != null) {
-      final rect = Rect.fromPoints(
-        Offset(lost.x, lost.y),
-        Offset(repl.x, repl.y),
-      ).inflate(30);
+    final rect = context.read<SeatMapCubit>().conflictFocusRect(conflict);
+    if (rect != null) {
       _cameraController.focusOnRect(rect);
     } else {
-      _cameraController.focusOnPoint(Offset(lost.x, lost.y), targetScale: 3.4);
+      _cameraController.focusOnPoint(
+        Offset(conflict.lostSeat.x, conflict.lostSeat.y),
+        targetScale: 3.4,
+      );
     }
   }
 
   void _acceptConflictRecovery() {
     HapticFeedback.mediumImpact();
-    final swapped = context.read<BookingCubit>().acceptConflictRecovery();
+    final swapped = context.read<SeatMapCubit>().acceptConflictRecovery();
     if (swapped != null) {
       _cameraController.focusOnPoint(
         Offset(swapped.x, swapped.y),
@@ -123,24 +138,19 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
   }
 
   void _jumpToZone(String prefix) {
-    final venue = context.read<BookingCubit>().renderStore.venue;
-    if (venue == null) return;
-    final matching =
-        venue.sections.where((s) => s.id.startsWith(prefix)).toList();
-    if (matching.isEmpty) return;
-    var union = matching.first.bounds;
-    for (final s in matching.skip(1)) {
-      union = union.expandToInclude(s.bounds);
+    final bounds = context.read<SeatMapCubit>().boundsForZonePrefix(prefix);
+    if (bounds != null) {
+      _cameraController.focusOnRect(bounds);
     }
-    _cameraController.focusOnRect(union);
   }
 
   void _openCheckout() {
+    if (!context.read<SeatMapCubit>().state.canProceedToCheckout) return;
     AppRouter.toCheckout(context);
   }
 
   void _openLiveDemandSheet() {
-    final bookingCubit = context.read<BookingCubit>();
+    final seatMapCubit = context.read<SeatMapCubit>();
     final perfCubit = context.read<PerformanceOverlayCubit>();
 
     showModalBottomSheet<void>(
@@ -152,10 +162,10 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
       builder: (sheetContext) {
         return MultiBlocProvider(
           providers: [
-            BlocProvider.value(value: bookingCubit),
+            BlocProvider.value(value: seatMapCubit),
             BlocProvider.value(value: perfCubit),
           ],
-          child: BlocBuilder<BookingCubit, BookingState>(
+          child: BlocBuilder<SeatMapCubit, SeatMapState>(
             builder: (context, state) {
               return BlocBuilder<PerformanceOverlayCubit, bool>(
                 builder: (context, showPerf) {
@@ -221,7 +231,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                                 ? () {
                                     Navigator.of(sheetContext).pop();
                                     HapticFeedback.heavyImpact();
-                                    bookingCubit.simulateConflictOnSelection();
+                                    seatMapCubit.simulateConflictOnSelection();
                                   }
                                 : null,
                             style: ElevatedButton.styleFrom(
@@ -240,7 +250,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                             children: [
                               Expanded(
                                 child: OutlinedButton.icon(
-                                  onPressed: bookingCubit.toggleLiveDemand,
+                                  onPressed: seatMapCubit.toggleLiveDemand,
                                   icon: Icon(
                                     state.liveDemandActive
                                         ? Icons.pause_rounded
@@ -287,11 +297,11 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<BookingCubit>();
+    final cubit = context.read<SeatMapCubit>();
     final renderStore = cubit.renderStore;
     final phoneCollapsedHeight = 108.r;
 
-    return BlocListener<BookingCubit, BookingState>(
+    return BlocListener<SeatMapCubit, SeatMapState>(
       listenWhen: (prev, curr) =>
           prev.activeConflict?.eventId != curr.activeConflict?.eventId &&
           curr.activeConflict != null,
@@ -312,7 +322,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                       tooltip: 'Back to event',
                     ),
                     Expanded(
-                      child: BlocSelector<BookingCubit, BookingState, VenueMeta>(
+                      child: BlocSelector<SeatMapCubit, SeatMapState, VenueMeta>(
                         selector: (s) => s.meta,
                         builder: (_, meta) => Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
@@ -342,7 +352,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                       ),
                     ),
                     SizedBox(width: 8.r),
-                    BlocSelector<BookingCubit, BookingState,
+                    BlocSelector<SeatMapCubit, SeatMapState,
                         ({int open, bool active})>(
                       selector: (s) => (
                         open: s.availableCount,
@@ -408,8 +418,8 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
 
               // Interactive Tier & Filter Strip
               BlocSelector<
-                  BookingCubit,
-                  BookingState,
+                  SeatMapCubit,
+                  SeatMapState,
                   ({
                     Map<SeatTier, int> prices,
                     SeatTier? activeTier,
@@ -468,10 +478,8 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                         Positioned(
                           left: 12.r,
                           bottom: 14.r + phoneBottomInset,
-                          child: BlocSelector<BookingCubit, BookingState, Seat?>(
-                            selector: (s) => s.selectedSeats.isEmpty
-                                ? null
-                                : s.selectedSeats.last,
+                          child: BlocSelector<SeatMapCubit, SeatMapState, Seat?>(
+                            selector: (s) => s.lastSelectedSeat,
                             builder: (_, lastSelected) => _ZoneQuickNav(
                               onFloor: () => _jumpToZone('FLOOR'),
                               onLower: () => _jumpToZone('LOWER'),
@@ -487,11 +495,11 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                           top: 10.r,
                           left: 16.r,
                           right: 16.r,
-                          child: BlocSelector<BookingCubit, BookingState,
+                          child: BlocSelector<SeatMapCubit, SeatMapState,
                               ({String? msg, bool hasConflict})>(
                             selector: (s) => (
                               msg: s.statusMessage,
-                              hasConflict: s.activeConflict != null,
+                              hasConflict: s.hasActiveConflict,
                             ),
                             builder: (_, toast) {
                               if (toast.msg == null || toast.hasConflict) {
@@ -532,7 +540,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                           top: 10.r,
                           left: 12.r,
                           right: 12.r,
-                          child: BlocSelector<BookingCubit, BookingState,
+                          child: BlocSelector<SeatMapCubit, SeatMapState,
                               ({SeatConflictAlert? conflict, int remaining})>(
                             selector: (s) => (
                               conflict: s.activeConflict,
@@ -580,8 +588,8 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                           right: 62.r,
                           bottom: 62.r + phoneBottomInset,
                           child: BlocSelector<
-                              BookingCubit,
-                              BookingState,
+                              SeatMapCubit,
+                              SeatMapState,
                               ({
                                 StageSightline? sightline,
                                 List<Seat> selected,
@@ -655,7 +663,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                           Expanded(child: mapStageArea),
                           SizedBox(
                             width: panelWidth,
-                            child: BlocBuilder<BookingCubit, BookingState>(
+                            child: BlocBuilder<SeatMapCubit, SeatMapState>(
                               buildWhen: (prev, curr) =>
                                   prev.selectedSeats != curr.selectedSeats ||
                                   prev.pricing != curr.pricing ||
@@ -684,7 +692,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                       key: const ValueKey('phone_stacked_layout'),
                       children: [
                         Positioned.fill(child: mapStageArea),
-                        BlocBuilder<BookingCubit, BookingState>(
+                        BlocBuilder<SeatMapCubit, SeatMapState>(
                           buildWhen: (prev, curr) =>
                               prev.selectedSeats != curr.selectedSeats ||
                               prev.pricing != curr.pricing ||
@@ -808,13 +816,13 @@ class _ZoneBtn extends StatelessWidget {
       onTap: onTap,
       borderRadius: BorderRadius.circular(10.r),
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: 9.r, vertical: 6.r),
+        padding: EdgeInsets.symmetric(horizontal: 10.r, vertical: 6.r),
         child: Text(
           label,
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 11.5.sp,
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
           ),
         ),
       ),

@@ -2,24 +2,46 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
-import 'package:stageseat/presentation/config/themes/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
+import 'package:stageseat/di/injection_container.dart';
+import 'package:stageseat/presentation/config/themes/app_colors.dart';
 import 'package:stageseat/presentation/feature/booking/cubit/booking_cubit.dart';
-import 'package:stageseat/presentation/feature/booking/cubit/booking_state.dart';
-import 'package:stageseat/presentation/navigation/app_router.dart';
+import 'package:stageseat/presentation/feature/checkout_page/cubit/checkout_cubit.dart';
+import 'package:stageseat/presentation/feature/checkout_page/cubit/checkout_state.dart';
 import 'package:stageseat/presentation/feature/seat_map_page/widgets/conflict_recovery_banner.dart';
+import 'package:stageseat/presentation/navigation/app_router.dart';
 
-class CheckoutScreen extends StatefulWidget {
+class CheckoutScreen extends StatelessWidget {
   const CheckoutScreen({super.key});
 
   @override
-  State<CheckoutScreen> createState() => _CheckoutScreenState();
+  Widget build(BuildContext context) {
+    return BlocProvider<CheckoutCubit>(
+      create: (context) =>
+          sl<CheckoutCubit>(param1: context.read<BookingCubit>()),
+      child: const _CheckoutView(),
+    );
+  }
 }
 
-class _CheckoutScreenState extends State<CheckoutScreen> {
-  final _nameController = TextEditingController(text: 'Arafat Rahman');
-  final _emailController = TextEditingController(text: 'arafat@example.com');
-  final _formKey = GlobalKey<FormState>();
+class _CheckoutView extends StatefulWidget {
+  const _CheckoutView();
+
+  @override
+  State<_CheckoutView> createState() => _CheckoutViewState();
+}
+
+class _CheckoutViewState extends State<_CheckoutView> {
+  late final TextEditingController _nameController;
+  late final TextEditingController _emailController;
+
+  @override
+  void initState() {
+    super.initState();
+    final initial = context.read<CheckoutCubit>().state;
+    _nameController = TextEditingController(text: initial.attendeeName);
+    _emailController = TextEditingController(text: initial.attendeeEmail);
+  }
 
   @override
   void dispose() {
@@ -28,28 +50,23 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.dispose();
   }
 
-  void _confirmBooking() {
-    if (!(_formKey.currentState?.validate() ?? false)) return;
+  void _submit() {
     HapticFeedback.mediumImpact();
-    final ticket = context.read<BookingCubit>().confirmBooking(
-          attendeeName: _nameController.text,
-          attendeeEmail: _emailController.text,
-        );
-    if (ticket == null) return;
-
-    AppRouter.replaceWithTicket(context, ticket);
+    context.read<CheckoutCubit>().confirmBooking();
   }
 
   @override
   Widget build(BuildContext context) {
-    final cubit = context.read<BookingCubit>();
+    final cubit = context.read<CheckoutCubit>();
 
-    return BlocBuilder<BookingCubit, BookingState>(
-      buildWhen: (prev, curr) =>
-          prev.selectedSeats != curr.selectedSeats ||
-          prev.pricing != curr.pricing ||
-          prev.activeConflict != curr.activeConflict ||
-          prev.meta != curr.meta,
+    return BlocConsumer<CheckoutCubit, CheckoutState>(
+      listenWhen: (prev, curr) =>
+          prev.status != curr.status &&
+          curr.status == CheckoutStatus.confirmed &&
+          curr.confirmedTicket != null,
+      listener: (context, state) {
+        AppRouter.replaceWithTicket(context, state.confirmedTicket!);
+      },
       builder: (context, state) {
         return Scaffold(
           appBar: AppBar(
@@ -64,7 +81,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      if (state.activeConflict != null) ...[
+                      if (state.hasConflict) ...[
                         ConflictRecoveryBanner(
                           conflict: state.activeConflict!,
                           remainingCount: state.selectedCount,
@@ -76,7 +93,39 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                         SizedBox(height: 16.r),
                       ],
-
+                      if (state.submissionError != null) ...[
+                        Container(
+                          padding: EdgeInsets.all(12.r),
+                          decoration: BoxDecoration(
+                            color: AppColors.conflict.withValues(alpha: 0.1),
+                            borderRadius: BorderRadius.circular(12.r),
+                            border: Border.all(
+                              color: AppColors.conflict.withValues(alpha: 0.45),
+                            ),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.error_outline_rounded,
+                                color: AppColors.conflict,
+                                size: 18.r,
+                              ),
+                              SizedBox(width: 8.r),
+                              Expanded(
+                                child: Text(
+                                  state.submissionError!,
+                                  style: TextStyle(
+                                    color: AppColors.textPrimary,
+                                    fontSize: 12.5.sp,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        SizedBox(height: 14.r),
+                      ],
                       Container(
                         padding: EdgeInsets.all(16.r),
                         decoration: BoxDecoration(
@@ -124,7 +173,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                       ),
                       SizedBox(height: 16.r),
-
                       Container(
                         padding: EdgeInsets.all(16.r),
                         decoration: BoxDecoration(
@@ -300,7 +348,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ),
                       ),
                       SizedBox(height: 16.r),
-
                       Container(
                         padding: EdgeInsets.all(16.r),
                         decoration: BoxDecoration(
@@ -308,65 +355,57 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           borderRadius: BorderRadius.circular(16.r),
                           border: Border.all(color: AppColors.borderSubtle),
                         ),
-                        child: Form(
-                          key: _formKey,
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Ticket Holder',
-                                style: Theme.of(context).textTheme.titleMedium,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Ticket Holder',
+                              style: Theme.of(context).textTheme.titleMedium,
+                            ),
+                            SizedBox(height: 4.r),
+                            Text(
+                              'No payment required for this preview — your digital pass is generated instantly.',
+                              style: TextStyle(
+                                color: AppColors.textMuted,
+                                fontSize: 12.sp,
                               ),
-                              SizedBox(height: 4.r),
-                              Text(
-                                'No payment required for this preview — your digital pass is generated instantly.',
-                                style: TextStyle(
-                                  color: AppColors.textMuted,
-                                  fontSize: 12.sp,
+                            ),
+                            SizedBox(height: 14.r),
+                            TextField(
+                              controller: _nameController,
+                              onChanged: cubit.onNameChanged,
+                              decoration: InputDecoration(
+                                labelText: 'Full Name',
+                                errorText: state.nameError,
+                                prefixIcon: Icon(
+                                  Icons.person_outline_rounded,
+                                  size: 19.r,
                                 ),
                               ),
-                              SizedBox(height: 14.r),
-                              TextFormField(
-                                controller: _nameController,
-                                decoration: InputDecoration(
-                                  labelText: 'Full Name',
-                                  prefixIcon: Icon(
-                                    Icons.person_outline_rounded,
-                                    size: 19.r,
-                                  ),
+                            ),
+                            SizedBox(height: 12.r),
+                            TextField(
+                              controller: _emailController,
+                              onChanged: cubit.onEmailChanged,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: InputDecoration(
+                                labelText: 'Email Address',
+                                errorText: state.emailError,
+                                prefixIcon: Icon(
+                                  Icons.mail_outline_rounded,
+                                  size: 19.r,
                                 ),
-                                validator: (v) =>
-                                    (v == null || v.trim().isEmpty)
-                                        ? 'Enter your name'
-                                        : null,
                               ),
-                              SizedBox(height: 12.r),
-                              TextFormField(
-                                controller: _emailController,
-                                keyboardType: TextInputType.emailAddress,
-                                decoration: InputDecoration(
-                                  labelText: 'Email Address',
-                                  prefixIcon: Icon(
-                                    Icons.mail_outline_rounded,
-                                    size: 19.r,
-                                  ),
-                                ),
-                                validator: (v) =>
-                                    (v == null || !v.contains('@'))
-                                        ? 'Enter a valid email'
-                                        : null,
-                              ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
                       SizedBox(height: 22.r),
-
                       SizedBox(
                         height: 52.r,
                         child: ElevatedButton.icon(
                           key: const ValueKey('confirm_booking_button'),
-                          onPressed: state.hasSelection ? _confirmBooking : null,
+                          onPressed: state.canSubmit ? _submit : null,
                           icon: Icon(Icons.verified_rounded, size: 20.r),
                           label: Text(
                             state.hasSelection

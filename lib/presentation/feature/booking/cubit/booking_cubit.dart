@@ -7,13 +7,9 @@ import 'package:stageseat/domain/entities/seat_status.dart';
 import 'package:stageseat/domain/entities/seat_tier.dart';
 import 'package:stageseat/domain/entities/venue.dart';
 import 'package:stageseat/domain/repositories/live_demand_source.dart';
-import 'package:stageseat/domain/services/adjacent_seat_finder.dart';
 import 'package:stageseat/domain/services/pricing_calculator.dart';
 import 'package:stageseat/domain/services/seat_recovery_service.dart';
-import 'package:stageseat/domain/services/sightline_calculator.dart';
 import 'package:stageseat/domain/use_cases/calculate_pricing_use_case.dart';
-import 'package:stageseat/domain/use_cases/compute_sightline_use_case.dart';
-import 'package:stageseat/domain/use_cases/find_adjacent_seats_use_case.dart';
 import 'package:stageseat/domain/use_cases/find_replacement_seat_use_case.dart';
 import 'package:stageseat/domain/use_cases/load_venue_use_case.dart';
 import 'package:stageseat/presentation/feature/booking/cubit/booking_state.dart';
@@ -27,8 +23,9 @@ enum SeatTapOutcome {
   notReady,
 }
 
-/// Core Cubit orchestrating venue loading, seat selection, live-demand Stream
-/// updates, empathetic conflict recovery, sightline preview, and booking confirmation.
+/// Shared booking session Cubit orchestrating venue loading, live-demand Stream
+/// seat mutations, selected seat inventory, pricing, atomic conflict recovery,
+/// and booking confirmation across all feature pages.
 class BookingCubit extends Cubit<BookingState> {
   BookingCubit({
     required LoadVenueUseCase loadVenueUseCase,
@@ -38,10 +35,6 @@ class BookingCubit extends Cubit<BookingState> {
         const CalculatePricingUseCase(PricingCalculator()),
     FindReplacementSeatUseCase findReplacementSeatUseCase =
         const FindReplacementSeatUseCase(SeatRecoveryService()),
-    ComputeSightlineUseCase computeSightlineUseCase =
-        const ComputeSightlineUseCase(SightlineCalculator()),
-    FindAdjacentSeatsUseCase findAdjacentSeatsUseCase =
-        const FindAdjacentSeatsUseCase(AdjacentSeatFinder()),
     math.Random? random,
     bool autoLoad = true,
     bool autoStartLiveDemand = true,
@@ -50,8 +43,6 @@ class BookingCubit extends Cubit<BookingState> {
         _demandSource = demandSource,
         _calculatePricingUseCase = calculatePricingUseCase,
         _findReplacementSeatUseCase = findReplacementSeatUseCase,
-        _computeSightlineUseCase = computeSightlineUseCase,
-        _findAdjacentSeatsUseCase = findAdjacentSeatsUseCase,
         _random = random ?? math.Random(),
         _autoStartLiveDemand = autoStartLiveDemand,
         super(
@@ -83,8 +74,6 @@ class BookingCubit extends Cubit<BookingState> {
   final LiveDemandSource _demandSource;
   final CalculatePricingUseCase _calculatePricingUseCase;
   final FindReplacementSeatUseCase _findReplacementSeatUseCase;
-  final ComputeSightlineUseCase _computeSightlineUseCase;
-  final FindAdjacentSeatsUseCase _findAdjacentSeatsUseCase;
   final math.Random _random;
   final bool _autoStartLiveDemand;
 
@@ -112,7 +101,6 @@ class BookingCubit extends Cubit<BookingState> {
         selectedSeats: const [],
         pricing: PricingSummary.empty,
         clearConflict: true,
-        clearSightline: true,
         clearStatusMessage: true,
       ),
     );
@@ -177,6 +165,19 @@ class BookingCubit extends Cubit<BookingState> {
     return SeatTapOutcome.selected;
   }
 
+  /// Replaces the entire selection atomically (used by SeatMap Quick Pick).
+  void replaceSelection(List<Seat> seats, {String? statusMessage}) {
+    final bounded = seats.take(state.maxSeats).toList(growable: false);
+    _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
+    _commitSelection(
+      bounded,
+      poppedSeatIndex: bounded.isEmpty ? null : bounded.first.index,
+      added: bounded.isNotEmpty,
+      clearConflict: true,
+      statusMessage: statusMessage,
+    );
+  }
+
   void removeSelectedSeat(int seatIndex) {
     final updated = state.selectedSeats
         .where((s) => s.index != seatIndex)
@@ -189,92 +190,6 @@ class BookingCubit extends Cubit<BookingState> {
     if (state.selectedSeats.isEmpty) return;
     _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
     _commitSelection(const [], clearConflict: true);
-  }
-
-  /// Selects the best contiguous block of [partySize] seats together.
-  List<Seat> pickBestSeatsTogether(int partySize, {SeatTier? tier}) {
-    final venue = _renderStore.venue;
-    if (venue == null) return const [];
-    final clampedSize = partySize.clamp(1, state.maxSeats);
-    final block = _findAdjacentSeatsUseCase(
-      allSeats: _renderStore.seats,
-      statuses: _renderStore.statuses,
-      stage: venue.stage,
-      partySize: clampedSize,
-      tierFilter: tier ?? state.activeTierFilter,
-    );
-
-    if (block.isEmpty) {
-      emit(
-        state.copyWith(
-          statusMessage: 'No $clampedSize adjacent seats found in this filter',
-        ),
-      );
-      return const [];
-    }
-
-    _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
-    _commitSelection(
-      block,
-      poppedSeatIndex: block.first.index,
-      added: true,
-      clearConflict: true,
-      statusMessage:
-          'Found $clampedSize together in ${block.first.section} · Row ${block.first.row}',
-    );
-    return block;
-  }
-
-  void setTierFilter(SeatTier? tier) {
-    final next = state.activeTierFilter == tier ? null : tier;
-    _renderStore.setFilters(tierFilter: next);
-    emit(
-      next == null
-          ? state.copyWith(clearTierFilter: true)
-          : state.copyWith(activeTierFilter: next),
-    );
-  }
-
-  void toggleAccessibleOnly() {
-    final next = !state.accessibleOnly;
-    _renderStore.setFilters(
-      tierFilter: state.activeTierFilter,
-      accessibleOnly: next,
-    );
-    emit(state.copyWith(accessibleOnly: next));
-  }
-
-  void toggleSightlineBeams() {
-    final next = !state.showSightlineBeams;
-    _renderStore.setSightlineState(
-      focusIndex: state.focusedSightline?.seat.index,
-      showBeams: next,
-    );
-    emit(state.copyWith(showSightlineBeams: next));
-  }
-
-  void inspectSightlineForSeat(int seatIndex) {
-    final venue = _renderStore.venue;
-    if (venue == null ||
-        seatIndex < 0 ||
-        seatIndex >= _renderStore.seats.length) {
-      return;
-    }
-    final seat = _renderStore.seats[seatIndex];
-    final sightline = _computeSightlineUseCase(seat, venue.stage);
-    _renderStore.setSightlineState(
-      focusIndex: seatIndex,
-      showBeams: state.showSightlineBeams,
-    );
-    emit(state.copyWith(focusedSightline: sightline));
-  }
-
-  void closeSightlinePreview() {
-    _renderStore.setSightlineState(
-      focusIndex: null,
-      showBeams: state.showSightlineBeams,
-    );
-    emit(state.copyWith(clearSightline: true));
   }
 
   void toggleLiveDemand() {
@@ -296,7 +211,6 @@ class BookingCubit extends Cubit<BookingState> {
         seatIndex >= _renderStore.seats.length) {
       return;
     }
-    // Guard: ignore mutations for seats already sold/confirmed/blocked.
     if (_renderStore.statuses[seatIndex] != SeatStatus.available) return;
 
     final wasSelected = state.selectedSeats.any((s) => s.index == seatIndex);
@@ -359,7 +273,6 @@ class BookingCubit extends Cubit<BookingState> {
       priceByTier: state.priceByTier,
     );
 
-    // Single atomic emit: remove stolen seat + publish conflict notice together
     emit(
       state.copyWith(
         availableCount: _renderStore.availableCount,
@@ -371,7 +284,6 @@ class BookingCubit extends Cubit<BookingState> {
           lostSeat: lostSeat,
           suggestion: suggestion,
         ),
-        clearSightline: state.focusedSightline?.seat.index == seatIndex,
       ),
     );
   }
@@ -485,10 +397,6 @@ class BookingCubit extends Cubit<BookingState> {
 
     _renderStore.setSelectedIndices(const []);
     _renderStore.setConflictHighlight(lostIndex: null, replacementIndex: null);
-    _renderStore.setSightlineState(
-      focusIndex: null,
-      showBeams: state.showSightlineBeams,
-    );
 
     emit(
       state.copyWith(
@@ -496,7 +404,6 @@ class BookingCubit extends Cubit<BookingState> {
         selectedSeats: const [],
         pricing: PricingSummary.empty,
         clearConflict: true,
-        clearSightline: true,
         clearStatusMessage: true,
         lastTicket: ticket,
       ),
@@ -536,44 +443,10 @@ class BookingCubit extends Cubit<BookingState> {
       priceByTier: state.priceByTier,
     );
 
-    var nextSightline = state.focusedSightline;
-    var clearSightline = false;
-    if (nextSightline != null) {
-      if (added && poppedSeatIndex != null && _renderStore.venue != null) {
-        nextSightline = _computeSightlineUseCase(
-          _renderStore.seats[poppedSeatIndex],
-          _renderStore.venue!.stage,
-        );
-        _renderStore.setSightlineState(
-          focusIndex: poppedSeatIndex,
-          showBeams: state.showSightlineBeams,
-        );
-      } else if (!added && nextSightline.seat.index == poppedSeatIndex) {
-        if (nextSeats.isNotEmpty && _renderStore.venue != null) {
-          nextSightline = _computeSightlineUseCase(
-            nextSeats.last,
-            _renderStore.venue!.stage,
-          );
-          _renderStore.setSightlineState(
-            focusIndex: nextSeats.last.index,
-            showBeams: state.showSightlineBeams,
-          );
-        } else {
-          clearSightline = true;
-          _renderStore.setSightlineState(
-            focusIndex: null,
-            showBeams: state.showSightlineBeams,
-          );
-        }
-      }
-    }
-
     emit(
       state.copyWith(
         selectedSeats: List.unmodifiable(nextSeats),
         pricing: pricing,
-        focusedSightline: clearSightline ? null : nextSightline,
-        clearSightline: clearSightline,
         clearConflict: clearConflict,
         statusMessage: statusMessage,
         clearStatusMessage: statusMessage == null,

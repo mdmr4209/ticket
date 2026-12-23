@@ -32,9 +32,7 @@ class _StageSeatAppState extends State<StageSeatApp> {
   @override
   void initState() {
     super.initState();
-    if (widget.bookingCubit == null || widget.performanceOverlayCubit == null) {
-      InjectionContainer.init();
-    }
+    InjectionContainer.init();
     _router = AppRouter.create(initialLocation: widget.initialRoute);
   }
 
