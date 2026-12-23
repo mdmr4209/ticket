@@ -69,11 +69,11 @@ class SeatMapPainter extends CustomPainter {
     ..isAntiAlias = true;
 
   static final Paint _accessibleDotPaint = Paint()
-    ..color = const Color(0xFFFFFFFF)
+    ..color = Colors.white
     ..isAntiAlias = true;
 
   static final Paint _accessibleRingPaint = Paint()
-    ..color = const Color(0xFF7DD3FC)
+    ..color = AppColors.textPrimary
     ..style = PaintingStyle.stroke
     ..strokeWidth = 0.95
     ..isAntiAlias = true;
@@ -86,7 +86,7 @@ class SeatMapPainter extends CustomPainter {
         text: TextSpan(
           text: '$n',
           style: const TextStyle(
-            color: Color(0xFF0A0E17),
+            color: Colors.white,
             fontSize: 3.4,
             fontWeight: FontWeight.w800,
           ),

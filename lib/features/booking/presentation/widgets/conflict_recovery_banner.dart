@@ -38,9 +38,9 @@ class ConflictRecoveryBanner extends StatelessWidget {
           ),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x88000000),
-              blurRadius: 20,
-              offset: Offset(0, 8),
+              color: Color(0x180F172A),
+              blurRadius: 14,
+              offset: Offset(0, 6),
             ),
           ],
         ),
@@ -115,7 +115,7 @@ class ConflictRecoveryBanner extends StatelessWidget {
                     onPressed: onAcceptReplacement,
                     style: FilledButton.styleFrom(
                       backgroundColor: AppColors.selected,
-                      foregroundColor: const Color(0xFF042015),
+                      foregroundColor: Colors.white,
                       padding: EdgeInsets.symmetric(
                         horizontal: 13.r,
                         vertical: 8.r,

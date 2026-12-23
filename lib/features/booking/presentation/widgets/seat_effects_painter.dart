@@ -150,27 +150,14 @@ class SeatEffectsPainter extends CustomPainter {
       ..lineTo(stageRight.dx, stageRight.dy)
       ..close();
 
-    final rect = Rect.fromPoints(
-      Offset(math.min(origin.dx, stageLeft.dx), stageLeft.dy),
-      Offset(math.max(origin.dx, stageRight.dx), origin.dy),
-    );
-
+    // Flat translucent sightline beam (zero gradients)
     canvas.drawPath(
       path,
-      Paint()
-        ..shader = LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [
-            color.withValues(alpha: strength),
-            color.withValues(alpha: strength * 0.35),
-            color.withValues(alpha: 0.02),
-          ],
-        ).createShader(rect),
+      Paint()..color = color.withValues(alpha: strength * 0.55),
     );
 
     final edgePaint = Paint()
-      ..color = color.withValues(alpha: strength * 1.45)
+      ..color = color.withValues(alpha: strength * 1.4)
       ..strokeWidth = 1.0;
     canvas.drawLine(origin, stageLeft, edgePaint);
     canvas.drawLine(origin, stageRight, edgePaint);

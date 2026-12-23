@@ -68,7 +68,7 @@ class StageSeatApp extends StatelessWidget {
                     title: 'StageSeat',
                     debugShowCheckedModeBanner: false,
                     showPerformanceOverlay: showPerformanceOverlay,
-                    theme: AppTheme.dark,
+                    theme: AppTheme.light,
                     home: child,
                   );
                 },

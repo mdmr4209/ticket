@@ -38,13 +38,9 @@ class ConcertTicketCard extends StatelessWidget {
             Container(
               padding: EdgeInsets.fromLTRB(20.r, 20.r, 20.r, 18.r),
               decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [
-                    accent.withValues(alpha: 0.28),
-                    AppColors.surfaceElevated,
-                  ],
+                color: AppColors.surfaceElevated,
+                border: const Border(
+                  bottom: BorderSide(color: AppColors.borderSubtle),
                 ),
               ),
               child: Column(
@@ -195,6 +191,7 @@ class ConcertTicketCard extends StatelessWidget {
                     decoration: BoxDecoration(
                       color: Colors.white,
                       borderRadius: BorderRadius.circular(12.r),
+                      border: Border.all(color: AppColors.borderSubtle),
                     ),
                     child: CustomPaint(
                       size: Size(84.r, 84.r),

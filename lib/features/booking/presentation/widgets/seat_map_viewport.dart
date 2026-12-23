@@ -395,14 +395,14 @@ class _MapZoomControls extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.surfaceElevated.withValues(alpha: 0.92),
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.border),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x55000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
+            color: Color(0x140F172A),
+            blurRadius: 10,
+            offset: Offset(0, 3),
           ),
         ],
       ),

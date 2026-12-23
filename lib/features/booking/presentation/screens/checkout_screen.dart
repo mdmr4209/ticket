@@ -106,17 +106,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               width: 48.r,
                               height: 48.r,
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: [
-                                    AppColors.stageGold,
-                                    AppColors.stageAmber,
-                                  ],
-                                ),
+                                color: AppColors.stageGold,
                                 borderRadius: BorderRadius.circular(13.r),
                               ),
                               child: Icon(
                                 Icons.music_note_rounded,
-                                color: const Color(0xFF1A1204),
+                                color: Colors.white,
                                 size: 26.r,
                               ),
                             ),

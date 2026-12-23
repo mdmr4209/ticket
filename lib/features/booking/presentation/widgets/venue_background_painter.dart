@@ -3,9 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/features/venue/domain/entities/venue.dart';
 
-/// Static Layer 1 of the seat map: renders the illuminated stage, acoustic rings,
-/// section deck pads, and section titles. Wrapped in its own `RepaintBoundary`
-/// so live seat status ticks never repaint the venue architecture.
+/// Static Layer 1 of the seat map: renders the clean flat architectural stage,
+/// subtle acoustic guides, section deck pads, and section labels (zero gradients).
 class VenueBackgroundPainter extends CustomPainter {
   VenueBackgroundPainter({
     required this.venue,
@@ -20,30 +19,11 @@ class VenueBackgroundPainter extends CustomPainter {
     final stage = venue?.stage ??
         const StageBounds(x: 400, y: 20, width: 400, height: 70);
 
-    // Subtle radial arena glow behind the stage
-    final stageGlow = Paint()
-      ..shader = RadialGradient(
-        center: Alignment.center,
-        radius: 0.55,
-        colors: [
-          AppColors.stageGold.withValues(alpha: 0.14),
-          AppColors.tierPlatinum.withValues(alpha: 0.04),
-          Colors.transparent,
-        ],
-      ).createShader(
-        Rect.fromCenter(
-          center: Offset(stage.centerX, stage.frontY + 40),
-          width: 900,
-          height: 520,
-        ),
-      );
-    canvas.drawRect(Offset.zero & size, stageGlow);
-
     // Subtle concentric arena depth arcs
     final arcPaint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.0
-      ..color = AppColors.border.withValues(alpha: 0.35);
+      ..color = AppColors.border.withValues(alpha: 0.45);
     final stageOrigin = Offset(stage.centerX, stage.frontY);
     for (final radius in const [210.0, 410.0, 620.0]) {
       canvas.drawArc(
@@ -55,54 +35,18 @@ class VenueBackgroundPainter extends CustomPainter {
       );
     }
 
-    // Illuminated concert stage deck
+    // Flat solid concert stage deck
     final stageRect = RRect.fromRectAndCorners(
       stage.rect,
       topLeft: const Radius.circular(10),
       topRight: const Radius.circular(10),
-      bottomLeft: const Radius.circular(28),
-      bottomRight: const Radius.circular(28),
+      bottomLeft: const Radius.circular(24),
+      bottomRight: const Radius.circular(24),
     );
-    canvas.drawRRect(
-      stageRect,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF2B2214),
-            Color(0xFF1D1A18),
-          ],
-        ).createShader(stage.rect),
-    );
-    canvas.drawRRect(
-      stageRect,
-      Paint()
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = 2.0
-        ..shader = const LinearGradient(
-          colors: [
-            Color(0x66F5B742),
-            AppColors.stageGold,
-            Color(0xFFFFE7A6),
-            AppColors.stageGold,
-            Color(0x66F5B742),
-          ],
-        ).createShader(stage.rect),
-    );
+    canvas.drawRRect(stageRect, Paint()..color = AppColors.textPrimary);
 
-    // Stage front light strip
-    canvas.drawLine(
-      Offset(stage.x + 32, stage.frontY - 2),
-      Offset(stage.x + stage.width - 32, stage.frontY - 2),
-      Paint()
-        ..color = AppColors.stageGold.withValues(alpha: 0.85)
-        ..strokeWidth = 3.0
-        ..strokeCap = StrokeCap.round,
-    );
-
-    // Stage speaker wings
-    final wingPaint = Paint()..color = const Color(0xFF1A2033);
+    // Flat speaker wings
+    final wingPaint = Paint()..color = AppColors.surfaceHighlight;
     final wingStroke = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = 1.2
@@ -124,57 +68,54 @@ class VenueBackgroundPainter extends CustomPainter {
     _drawCenteredText(
       canvas,
       text: 'MAIN STAGE',
-      center: Offset(stage.centerX, stage.y + stage.height * 0.48),
+      center: Offset(stage.centerX, stage.y + stage.height * 0.5),
       style: const TextStyle(
-        color: AppColors.stageGold,
-        fontSize: 16,
+        color: Colors.white,
+        fontSize: 15,
         fontWeight: FontWeight.w800,
-        letterSpacing: 4.5,
+        letterSpacing: 4.0,
       ),
     );
 
-    // Section deck plates + headers
     final sections = venue?.sections;
     if (sections == null || sections.isEmpty) {
-      // Instant silhouette placeholder during the ~10ms isolate parse (no spinner!)
       _paintInstantSilhouette(canvas);
       return;
     }
 
-    final deckFill = Paint()..color = const Color(0xFF101522);
+    final deckFill = Paint()..color = AppColors.surface;
     final deckBorder = Paint()
       ..style = PaintingStyle.stroke
-      ..strokeWidth = 1.2;
+      ..strokeWidth = 1.2
+      ..color = AppColors.borderSubtle;
 
     for (final section in sections) {
       final padded = section.bounds.inflate(6);
-      final rrect = RRect.fromRectAndRadius(padded, const Radius.circular(14));
+      final rrect = RRect.fromRectAndRadius(padded, const Radius.circular(12));
       final tierColor = AppColors.forTier(section.primaryTier);
 
       canvas.drawRRect(rrect, deckFill);
-      deckBorder.color = tierColor.withValues(alpha: 0.24);
       canvas.drawRRect(rrect, deckBorder);
 
-      // Section label badge above top edge
       _drawCenteredText(
         canvas,
         text: section.id,
         center: Offset(padded.center.dx, padded.top - 10),
         style: TextStyle(
-          color: tierColor.withValues(alpha: lodBand >= 1 ? 0.92 : 0.78),
+          color: tierColor,
           fontSize: lodBand >= 1 ? 10.5 : 11.5,
           fontWeight: FontWeight.w800,
-          letterSpacing: 1.4,
+          letterSpacing: 1.2,
         ),
       );
     }
 
-    // Soundboard / FOH booth subtly placed between FLOOR-C and LOWER-C
+    // Sound mix booth between FLOOR-C and LOWER-C
     final fohRect = RRect.fromRectAndRadius(
       const Rect.fromLTWH(562, 256, 76, 16),
       const Radius.circular(5),
     );
-    canvas.drawRRect(fohRect, Paint()..color = const Color(0xFF192033));
+    canvas.drawRRect(fohRect, Paint()..color = AppColors.surfaceElevated);
     canvas.drawRRect(
       fohRect,
       Paint()
@@ -190,13 +131,13 @@ class VenueBackgroundPainter extends CustomPainter {
         color: AppColors.textMuted,
         fontSize: 7.5,
         fontWeight: FontWeight.w700,
-        letterSpacing: 1.1,
+        letterSpacing: 1.0,
       ),
     );
   }
 
   void _paintInstantSilhouette(Canvas canvas) {
-    final fill = Paint()..color = const Color(0xFF111727);
+    final fill = Paint()..color = AppColors.surface;
     const rects = [
       Rect.fromLTRB(320, 120, 490, 250),
       Rect.fromLTRB(510, 120, 680, 250),
@@ -209,7 +150,7 @@ class VenueBackgroundPainter extends CustomPainter {
       Rect.fromLTRB(410, 510, 780, 736),
     ];
     for (final r in rects) {
-      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(14)), fill);
+      canvas.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(12)), fill);
     }
   }
 

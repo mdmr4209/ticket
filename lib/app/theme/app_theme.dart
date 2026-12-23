@@ -3,13 +3,13 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 
 abstract final class AppTheme {
-  static ThemeData get dark {
-    final base = ThemeData.dark(useMaterial3: true);
-    const colorScheme = ColorScheme.dark(
+  static ThemeData get light {
+    final base = ThemeData.light(useMaterial3: true);
+    const colorScheme = ColorScheme.light(
       primary: AppColors.stageGold,
-      onPrimary: Color(0xFF1A1204),
+      onPrimary: Colors.white,
       secondary: AppColors.accent,
-      onSecondary: Color(0xFF041A21),
+      onSecondary: Colors.white,
       surface: AppColors.surface,
       onSurface: AppColors.textPrimary,
       error: AppColors.conflict,
@@ -23,7 +23,7 @@ abstract final class AppTheme {
       cardColor: AppColors.surface,
       dividerColor: AppColors.borderSubtle,
       appBarTheme: AppBarTheme(
-        backgroundColor: Colors.transparent,
+        backgroundColor: AppColors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
@@ -38,9 +38,9 @@ abstract final class AppTheme {
       textTheme: base.textTheme.copyWith(
         displaySmall: TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 31.sp,
+          fontSize: 30.sp,
           fontWeight: FontWeight.w800,
-          letterSpacing: -0.9,
+          letterSpacing: -0.8,
           height: 1.08,
         ),
         headlineMedium: TextStyle(
@@ -93,13 +93,13 @@ abstract final class AppTheme {
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: AppColors.stageGold,
-          foregroundColor: const Color(0xFF1A1204),
+          foregroundColor: Colors.white,
           disabledBackgroundColor: AppColors.surfaceHighlight,
           disabledForegroundColor: AppColors.textMuted,
           elevation: 0,
           padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14.r),
+            borderRadius: BorderRadius.circular(12.r),
           ),
           textStyle: TextStyle(
             fontSize: 15.sp,
@@ -142,8 +142,8 @@ abstract final class AppTheme {
         hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14.sp),
       ),
       snackBarTheme: SnackBarThemeData(
-        backgroundColor: AppColors.surfaceElevated,
-        contentTextStyle: TextStyle(color: AppColors.textPrimary, fontSize: 13.sp),
+        backgroundColor: AppColors.textPrimary,
+        contentTextStyle: TextStyle(color: Colors.white, fontSize: 13.sp),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
         behavior: SnackBarBehavior.floating,
       ),

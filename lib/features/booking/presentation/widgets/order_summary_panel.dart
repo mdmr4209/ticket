@@ -72,9 +72,9 @@ class PhoneOrderBottomSheet extends StatelessWidget {
             border: const Border(top: BorderSide(color: AppColors.border)),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x99000000),
-                blurRadius: 22,
-                offset: Offset(0, -6),
+                color: Color(0x160F172A),
+                blurRadius: 16,
+                offset: Offset(0, -4),
               ),
             ],
           ),

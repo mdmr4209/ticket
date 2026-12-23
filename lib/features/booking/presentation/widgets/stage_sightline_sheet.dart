@@ -64,15 +64,14 @@ class _StageSightlineCardState extends State<StageSightlineCard>
       color: Colors.transparent,
       child: Container(
         decoration: BoxDecoration(
-          color: AppColors.surfaceElevated.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(18.r),
-          border:
-              Border.all(color: tierColor.withValues(alpha: 0.45), width: 1.2),
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16.r),
+          border: Border.all(color: AppColors.border, width: 1.1),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x88000000),
-              blurRadius: 24,
-              offset: Offset(0, 10),
+              color: Color(0x180F172A),
+              blurRadius: 16,
+              offset: Offset(0, 6),
             ),
           ],
         ),
@@ -215,7 +214,7 @@ class _StageSightlineCardState extends State<StageSightlineCard>
                           : AppColors.stageGold,
                       foregroundColor: widget.isSelected
                           ? AppColors.selected
-                          : const Color(0xFF1A1204),
+                          : Colors.white,
                       padding: EdgeInsets.symmetric(
                         horizontal: 11.r,
                         vertical: 5.r,

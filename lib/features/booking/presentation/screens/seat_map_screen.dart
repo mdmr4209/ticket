@@ -455,7 +455,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                       children: [
                         Positioned.fill(
                           child: Container(
-                            color: AppColors.background,
+                            color: AppColors.surfaceElevated,
                             child: SeatMapViewport(
                               key: const ValueKey('seat_map_viewport'),
                               store: renderStore,
@@ -743,7 +743,7 @@ class _ZoneQuickNav extends StatelessWidget {
       children: [
         Container(
           decoration: BoxDecoration(
-            color: AppColors.surfaceElevated.withValues(alpha: 0.92),
+            color: AppColors.surface,
             borderRadius: BorderRadius.circular(14.r),
             border: Border.all(color: AppColors.border),
           ),
