@@ -19,13 +19,6 @@ class VenueRepositoryImpl implements VenueRepository {
       );
 
   @override
-  Venue loadVenueSyncFromRaw(String rawJson) {
-    final venue = LocalVenueDataSource.parseVenueJson(rawJson);
-    _cachedVenue = venue;
-    return venue;
-  }
-
-  @override
   Future<Venue> loadVenue() async {
     if (_cachedVenue != null) return _cachedVenue!;
     final venue = await _dataSource.loadVenue();

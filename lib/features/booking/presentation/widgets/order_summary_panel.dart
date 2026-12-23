@@ -314,7 +314,6 @@ class OrderSummaryPanel extends StatelessWidget {
   const OrderSummaryPanel({
     super.key,
     required this.state,
-    required this.isSidePanel,
     required this.onRemoveSeat,
     required this.onInspectSeat,
     required this.onClearAll,
@@ -324,7 +323,6 @@ class OrderSummaryPanel extends StatelessWidget {
   });
 
   final BookingState state;
-  final bool isSidePanel;
   final ValueChanged<int> onRemoveSeat;
   final ValueChanged<Seat> onInspectSeat;
   final VoidCallback onClearAll;

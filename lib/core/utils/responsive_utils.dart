@@ -12,9 +12,6 @@ abstract final class Responsive {
 
   static bool isTabletWidth(double width) => width >= tabletBreakpoint;
 
-  static bool isTablet(BuildContext context) =>
-      MediaQuery.sizeOf(context).width >= tabletBreakpoint;
-
   /// Picks the appropriate `ScreenUtilInit` design canvas for phone vs tablet
   /// so `.w`, `.h`, `.r`, and `.sp` scale harmoniously without blowing up on
   /// wide tablet screens.

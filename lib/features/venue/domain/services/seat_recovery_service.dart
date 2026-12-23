@@ -1,4 +1,3 @@
-import 'dart:math' as math;
 import 'package:equatable/equatable.dart';
 import 'package:stageseat/features/venue/domain/entities/seat.dart';
 import 'package:stageseat/features/venue/domain/entities/seat_status.dart';
@@ -166,10 +165,5 @@ class SeatRecoveryService {
     final dx = a.x - b.x;
     final dy = a.y - b.y;
     return dx * dx + dy * dy;
-  }
-
-  /// Distance in abstract venue units (for UI hints).
-  static double distanceBetween(Seat a, Seat b) {
-    return math.sqrt(_distSq(a, b));
   }
 }

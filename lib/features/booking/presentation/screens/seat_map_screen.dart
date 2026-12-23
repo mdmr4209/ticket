@@ -664,7 +664,6 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                                   prev.priceByTier != curr.priceByTier,
                               builder: (_, state) => OrderSummaryPanel(
                                 state: state,
-                                isSidePanel: true,
                                 onRemoveSeat: cubit.removeSelectedSeat,
                                 onInspectSeat: _inspectSeat,
                                 onClearAll: cubit.clearSelection,

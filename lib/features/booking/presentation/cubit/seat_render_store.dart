@@ -61,7 +61,6 @@ class SeatRenderStore {
   bool _disposed = false;
 
   Venue? get venue => _venue;
-  bool get isInitialized => _venue != null;
   List<Seat> get seats => _seats;
   List<SeatStatus> get statuses => _statuses;
   SpatialGrid? get spatialGrid => _spatialGrid;
