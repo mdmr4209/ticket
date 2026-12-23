@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
 import 'package:stageseat/features/booking/presentation/widgets/stage_perspective_painter.dart';
@@ -56,15 +57,17 @@ class _StageSightlineCardState extends State<StageSightlineCard>
   Widget build(BuildContext context) {
     final s = widget.sightline;
     final tierColor = AppColors.forTier(s.seat.tier);
-    final canSelect = widget.seatStatus == SeatStatus.available || widget.isSelected;
+    final canSelect =
+        widget.seatStatus == SeatStatus.available || widget.isSelected;
 
     return Material(
       color: Colors.transparent,
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surfaceElevated.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(color: tierColor.withValues(alpha: 0.45), width: 1.2),
+          borderRadius: BorderRadius.circular(18.r),
+          border:
+              Border.all(color: tierColor.withValues(alpha: 0.45), width: 1.2),
           boxShadow: const [
             BoxShadow(
               color: Color(0x88000000),
@@ -73,31 +76,31 @@ class _StageSightlineCardState extends State<StageSightlineCard>
             ),
           ],
         ),
-        padding: const EdgeInsets.all(12),
+        padding: EdgeInsets.all(12.r),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header row
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  padding: EdgeInsets.symmetric(horizontal: 8.r, vertical: 3.r),
                   decoration: BoxDecoration(
                     color: tierColor.withValues(alpha: 0.16),
-                    borderRadius: BorderRadius.circular(8),
+                    borderRadius: BorderRadius.circular(8.r),
                     border: Border.all(color: tierColor.withValues(alpha: 0.5)),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.visibility_rounded, size: 13, color: tierColor),
-                      const SizedBox(width: 5),
+                      Icon(Icons.visibility_rounded,
+                          size: 13.r, color: tierColor),
+                      SizedBox(width: 5.r),
                       Text(
                         'STAGE VIEW',
                         style: TextStyle(
                           color: tierColor,
-                          fontSize: 10,
+                          fontSize: 10.sp,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 0.8,
                         ),
@@ -105,13 +108,13 @@ class _StageSightlineCardState extends State<StageSightlineCard>
                     ],
                   ),
                 ),
-                const SizedBox(width: 8),
+                SizedBox(width: 8.r),
                 Expanded(
                   child: Text(
                     '${s.seat.shortLabel} · ${CurrencyFormatter.formatBdt(widget.priceBdt)}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 13,
+                      fontSize: 13.sp,
                       fontWeight: FontWeight.w700,
                     ),
                     overflow: TextOverflow.ellipsis,
@@ -122,9 +125,9 @@ class _StageSightlineCardState extends State<StageSightlineCard>
                     onPressed: widget.onCycleSeat,
                     tooltip: 'Next selected seat',
                     visualDensity: VisualDensity.compact,
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.swap_horiz_rounded,
-                      size: 18,
+                      size: 18.r,
                       color: AppColors.accent,
                     ),
                   ),
@@ -132,15 +135,15 @@ class _StageSightlineCardState extends State<StageSightlineCard>
                   onPressed: widget.onClose,
                   tooltip: 'Close stage preview',
                   visualDensity: VisualDensity.compact,
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.close_rounded,
-                    size: 18,
+                    size: 18.r,
                     color: AppColors.textSecondary,
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: 8.h),
 
             // Animated 2.5D First-Person Stage Perspective
             TweenAnimationBuilder<double>(
@@ -162,7 +165,7 @@ class _StageSightlineCardState extends State<StageSightlineCard>
                           animation: _spotlightController,
                           builder: (context, _) {
                             return SizedBox(
-                              height: 112,
+                              height: 112.r,
                               width: double.infinity,
                               child: CustomPaint(
                                 painter: StagePerspectivePainter(
@@ -183,12 +186,11 @@ class _StageSightlineCardState extends State<StageSightlineCard>
                 );
               },
             ),
-            const SizedBox(height: 10),
+            SizedBox(height: 10.h),
 
-            // Metrics & action strip (Wrap prevents overflow on narrow/scaled screens)
             Wrap(
-              spacing: 6,
-              runSpacing: 6,
+              spacing: 6.r,
+              runSpacing: 6.r,
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _MetricPill(
@@ -214,11 +216,14 @@ class _StageSightlineCardState extends State<StageSightlineCard>
                       foregroundColor: widget.isSelected
                           ? AppColors.selected
                           : const Color(0xFF1A1204),
-                      padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 11.r,
+                        vertical: 5.r,
+                      ),
                       minimumSize: Size.zero,
                       tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      textStyle: const TextStyle(
-                        fontSize: 12,
+                      textStyle: TextStyle(
+                        fontSize: 12.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -226,34 +231,37 @@ class _StageSightlineCardState extends State<StageSightlineCard>
                       widget.isSelected
                           ? Icons.check_circle_rounded
                           : Icons.add_circle_outline_rounded,
-                      size: 14,
+                      size: 14.r,
                     ),
                     label: Text(widget.isSelected ? 'Selected' : 'Pick Seat'),
                   )
                 else
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: EdgeInsets.symmetric(
+                      horizontal: 10.r,
+                      vertical: 5.r,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.surfaceHighlight,
-                      borderRadius: BorderRadius.circular(10),
+                      borderRadius: BorderRadius.circular(10.r),
                     ),
                     child: Text(
                       widget.seatStatus == SeatStatus.sold ? 'Sold' : 'Blocked',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textMuted,
-                        fontSize: 11,
+                        fontSize: 11.sp,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
               ],
             ),
-            const SizedBox(height: 6),
+            SizedBox(height: 6.h),
             Text(
               '${s.viewLabel} — ${s.viewSummary}',
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textSecondary,
-                fontSize: 11.5,
+                fontSize: 11.5.sp,
                 height: 1.35,
               ),
               maxLines: 2,
@@ -281,10 +289,10 @@ class _MetricPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final fg = highlight ? AppColors.selected : AppColors.textSecondary;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
+      padding: EdgeInsets.symmetric(horizontal: 7.r, vertical: 4.r),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(8.r),
         border: Border.all(
           color: highlight
               ? AppColors.selected.withValues(alpha: 0.35)
@@ -294,13 +302,13 @@ class _MetricPill extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(icon, size: 12, color: fg),
-          const SizedBox(width: 4),
+          Icon(icon, size: 12.r, color: fg),
+          SizedBox(width: 4.r),
           Text(
             label,
             style: TextStyle(
               color: fg,
-              fontSize: 11,
+              fontSize: 11.sp,
               fontWeight: FontWeight.w600,
               fontFeatures: const [FontFeature.tabularFigures()],
             ),

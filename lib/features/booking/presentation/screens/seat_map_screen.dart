@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
+import 'package:stageseat/core/utils/responsive_utils.dart';
 import 'package:stageseat/features/booking/presentation/cubit/booking_cubit.dart';
 import 'package:stageseat/features/booking/presentation/cubit/booking_state.dart';
 import 'package:stageseat/features/booking/presentation/cubit/performance_overlay_cubit.dart';
@@ -17,9 +19,9 @@ import 'package:stageseat/features/venue/domain/entities/seat_tier.dart';
 import 'package:stageseat/features/venue/domain/entities/stage_sightline.dart';
 import 'package:stageseat/features/venue/domain/entities/venue.dart';
 
-/// Interactive Seat Map screen using granular `BlocSelector` scoping so live
-/// demand ticks (every 2–4s) repaint ONLY the seat CustomPainter and the tiny
-/// "open" counter pill — zero rebuilds of the map viewport or order panel.
+/// Interactive Seat Map screen using granular `BlocSelector` scoping and
+/// `flutter_screenutil` scaling so live demand ticks (every 2–4s) repaint ONLY
+/// the seat CustomPainter and the tiny "open" counter pill.
 class SeatMapScreen extends StatefulWidget {
   const SeatMapScreen({super.key});
 
@@ -28,8 +30,6 @@ class SeatMapScreen extends StatefulWidget {
 }
 
 class _SeatMapScreenState extends State<SeatMapScreen> {
-  static const double _phoneCollapsedSheetHeight = 108.0;
-
   final SeatMapCameraController _cameraController = SeatMapCameraController();
   final DraggableScrollableController _sheetController =
       DraggableScrollableController();
@@ -84,8 +84,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
   }
 
   void _findSeatsTogether(int count) {
-    final picked =
-        context.read<BookingCubit>().pickBestSeatsTogether(count);
+    final picked = context.read<BookingCubit>().pickBestSeatsTogether(count);
     if (picked.isNotEmpty) {
       HapticFeedback.mediumImpact();
       _collapsePhoneSheet();
@@ -149,8 +148,8 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
       ),
       builder: (sheetContext) {
         return MultiBlocProvider(
@@ -164,30 +163,30 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                 builder: (context, showPerf) {
                   return SafeArea(
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                      padding: EdgeInsets.fromLTRB(20.r, 14.r, 20.r, 20.r),
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
                           Center(
                             child: Container(
-                              width: 36,
-                              height: 4,
+                              width: 36.r,
+                              height: 4.r,
                               decoration: BoxDecoration(
                                 color: AppColors.border,
-                                borderRadius: BorderRadius.circular(2),
+                                borderRadius: BorderRadius.circular(2.r),
                               ),
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          SizedBox(height: 14.r),
                           Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.sensors_rounded,
                                 color: AppColors.selected,
-                                size: 20,
+                                size: 20.r,
                               ),
-                              const SizedBox(width: 8),
+                              SizedBox(width: 8.r),
                               Expanded(
                                 child: Text(
                                   'Live Arena Activity',
@@ -197,26 +196,28 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              const SizedBox(width: 8),
+                              SizedBox(width: 8.r),
                               Text(
                                 '${state.recentSalesCount} live',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textSecondary,
-                                  fontSize: 12,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                                  fontSize: 12.sp,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(height: 8),
-                          const Text(
+                          SizedBox(height: 8.r),
+                          Text(
                             'Other buyers purchase a random available seat every 2–4 seconds via a live Stream. Use the trigger below to immediately preview seat-conflict recovery.',
                             style: TextStyle(
                               color: AppColors.textSecondary,
-                              fontSize: 12.5,
+                              fontSize: 12.5.sp,
                             ),
                           ),
-                          const SizedBox(height: 14),
+                          SizedBox(height: 14.r),
                           ElevatedButton.icon(
                             onPressed: state.hasSelection
                                 ? () {
@@ -229,14 +230,14 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                               backgroundColor: AppColors.conflict,
                               foregroundColor: Colors.white,
                             ),
-                            icon: const Icon(Icons.bolt_rounded, size: 18),
+                            icon: Icon(Icons.bolt_rounded, size: 18.r),
                             label: Text(
                               state.hasSelection
                                   ? 'Simulate Conflict on Selected Seat'
                                   : 'Select a Seat First to Test Conflict',
                             ),
                           ),
-                          const SizedBox(height: 10),
+                          SizedBox(height: 10.r),
                           Row(
                             children: [
                               Expanded(
@@ -246,7 +247,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                                     state.liveDemandActive
                                         ? Icons.pause_rounded
                                         : Icons.play_arrow_rounded,
-                                    size: 17,
+                                    size: 17.r,
                                   ),
                                   label: Text(
                                     state.liveDemandActive
@@ -255,13 +256,13 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                                   ),
                                 ),
                               ),
-                              const SizedBox(width: 10),
+                              SizedBox(width: 10.r),
                               Expanded(
                                 child: OutlinedButton.icon(
                                   onPressed: perfCubit.toggle,
                                   icon: Icon(
                                     Icons.speed_rounded,
-                                    size: 17,
+                                    size: 17.r,
                                     color: showPerf
                                         ? AppColors.accent
                                         : AppColors.textPrimary,
@@ -290,6 +291,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
   Widget build(BuildContext context) {
     final cubit = context.read<BookingCubit>();
     final renderStore = cubit.renderStore;
+    final phoneCollapsedHeight = 108.r;
 
     return BlocListener<BookingCubit, BookingState>(
       listenWhen: (prev, curr) =>
@@ -301,14 +303,14 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
           bottom: false,
           child: Column(
             children: [
-              // Compact Top Bar (title never rebuilds; only tiny Live pill updates on ticks)
+              // Compact Top Bar
               Padding(
-                padding: const EdgeInsets.fromLTRB(8, 6, 12, 6),
+                padding: EdgeInsets.fromLTRB(8.r, 6.r, 12.r, 6.r),
                 child: Row(
                   children: [
                     IconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      icon: Icon(Icons.arrow_back_rounded, size: 22.r),
                       tooltip: 'Back to event',
                     ),
                     Expanded(
@@ -319,9 +321,9 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                           children: [
                             Text(
                               meta.displayEventName,
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.textPrimary,
-                                fontSize: 15.5,
+                                fontSize: 15.5.sp,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.2,
                               ),
@@ -330,9 +332,9 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                             ),
                             Text(
                               '${meta.displayVenueName} · Pinch to zoom · Hold for stage view',
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.textMuted,
-                                fontSize: 11,
+                                fontSize: 11.sp,
                               ),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
@@ -341,7 +343,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                         ),
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    SizedBox(width: 8.r),
                     BlocSelector<BookingCubit, BookingState,
                         ({int open, bool active})>(
                       selector: (s) => (
@@ -351,15 +353,15 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                       builder: (_, live) => InkWell(
                         key: const ValueKey('live_demand_pill'),
                         onTap: _openLiveDemandSheet,
-                        borderRadius: BorderRadius.circular(20),
+                        borderRadius: BorderRadius.circular(20.r),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.r,
+                            vertical: 6.r,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceElevated,
-                            borderRadius: BorderRadius.circular(20),
+                            borderRadius: BorderRadius.circular(20.r),
                             border: Border.all(
                               color: live.active
                                   ? AppColors.selected.withValues(alpha: 0.45)
@@ -370,8 +372,8 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               Container(
-                                width: 7,
-                                height: 7,
+                                width: 7.r,
+                                height: 7.r,
                                 decoration: BoxDecoration(
                                   color: live.active
                                       ? AppColors.selected
@@ -379,20 +381,22 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                                   shape: BoxShape.circle,
                                 ),
                               ),
-                              const SizedBox(width: 6),
+                              SizedBox(width: 6.r),
                               Text(
                                 '${live.open} open',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   color: AppColors.textPrimary,
-                                  fontSize: 11.5,
+                                  fontSize: 11.5.sp,
                                   fontWeight: FontWeight.w700,
-                                  fontFeatures: [FontFeature.tabularFigures()],
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
                                 ),
                               ),
-                              const SizedBox(width: 3),
-                              const Icon(
+                              SizedBox(width: 3.r),
+                              Icon(
                                 Icons.tune_rounded,
-                                size: 13,
+                                size: 13.r,
                                 color: AppColors.textSecondary,
                               ),
                             ],
@@ -404,7 +408,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                 ),
               ),
 
-              // Interactive Tier & Filter Strip (never rebuilds on live demand ticks)
+              // Interactive Tier & Filter Strip
               BlocSelector<
                   BookingCubit,
                   BookingState,
@@ -430,17 +434,17 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                   onToggleSightlines: cubit.toggleSightlineBeams,
                 ),
               ),
-              const SizedBox(height: 6),
+              SizedBox(height: 6.r),
 
-              // Responsive Body: Side-by-side on Tablets (>= 840px), full-map + draggable sheet on Phones
+              // Responsive Body: Side-by-side on Tablets, full-map + draggable sheet on Phones
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, constraints) {
-                    final isTablet = constraints.maxWidth >= 840;
+                    final isTablet =
+                        Responsive.isTabletWidth(constraints.maxWidth);
                     final safeBottom = MediaQuery.paddingOf(context).bottom;
-                    final phoneBottomInset = isTablet
-                        ? 0.0
-                        : (_phoneCollapsedSheetHeight + safeBottom);
+                    final phoneBottomInset =
+                        isTablet ? 0.0 : (phoneCollapsedHeight + safeBottom);
                     if (!isTablet && constraints.maxHeight > 0) {
                       _phoneMinSheetSize =
                           (phoneBottomInset / constraints.maxHeight)
@@ -449,7 +453,6 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
 
                     final mapStageArea = Stack(
                       children: [
-                        // SeatMapViewport NEVER rebuilds on 2–4s live demand ticks!
                         Positioned.fill(
                           child: Container(
                             color: AppColors.background,
@@ -464,10 +467,9 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                           ),
                         ),
 
-                        // Zone quick-jump pills + Stage View trigger
                         Positioned(
-                          left: 12,
-                          bottom: 14 + phoneBottomInset,
+                          left: 12.r,
+                          bottom: 14.r + phoneBottomInset,
                           child: BlocSelector<BookingCubit, BookingState, Seat?>(
                             selector: (s) => s.selectedSeats.isEmpty
                                 ? null
@@ -483,11 +485,10 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                           ),
                         ),
 
-                        // Subtle status message toast pill
                         Positioned(
-                          top: 10,
-                          left: 16,
-                          right: 16,
+                          top: 10.r,
+                          left: 16.r,
+                          right: 16.r,
                           child: BlocSelector<BookingCubit, BookingState,
                               ({String? msg, bool hasConflict})>(
                             selector: (s) => (
@@ -502,23 +503,23 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                                 child: GestureDetector(
                                   onTap: cubit.clearStatusMessage,
                                   child: Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 14,
-                                      vertical: 8,
+                                    padding: EdgeInsets.symmetric(
+                                      horizontal: 14.r,
+                                      vertical: 8.r,
                                     ),
                                     decoration: BoxDecoration(
                                       color: AppColors.surfaceElevated
                                           .withValues(alpha: 0.94),
-                                      borderRadius: BorderRadius.circular(20),
+                                      borderRadius: BorderRadius.circular(20.r),
                                       border: Border.all(
                                         color: AppColors.border,
                                       ),
                                     ),
                                     child: Text(
                                       toast.msg!,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.textPrimary,
-                                        fontSize: 12,
+                                        fontSize: 12.sp,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
@@ -529,11 +530,10 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                           ),
                         ),
 
-                        // Non-blocking Conflict Recovery Banner
                         Positioned(
-                          top: 10,
-                          left: 12,
-                          right: 12,
+                          top: 10.r,
+                          left: 12.r,
+                          right: 12.r,
                           child: BlocSelector<BookingCubit, BookingState,
                               ({SeatConflictAlert? conflict, int remaining})>(
                             selector: (s) => (
@@ -559,8 +559,8 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                                   : Center(
                                       key: ValueKey(data.conflict!.eventId),
                                       child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 520,
+                                        constraints: BoxConstraints(
+                                          maxWidth: 520.r,
                                         ),
                                         child: ConflictRecoveryBanner(
                                           conflict: data.conflict!,
@@ -577,11 +577,10 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                           ),
                         ),
 
-                        // Signature Moment: Live Stage Sightline Preview Card
                         Positioned(
-                          left: 12,
-                          right: 62,
-                          bottom: 62 + phoneBottomInset,
+                          left: 12.r,
+                          right: 62.r,
+                          bottom: 62.r + phoneBottomInset,
                           child: BlocSelector<
                               BookingCubit,
                               BookingState,
@@ -614,8 +613,8 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                                       key: const ValueKey('sightline_card'),
                                       alignment: Alignment.bottomLeft,
                                       child: ConstrainedBox(
-                                        constraints: const BoxConstraints(
-                                          maxWidth: 410,
+                                        constraints: BoxConstraints(
+                                          maxWidth: 410.r,
                                         ),
                                         child: StageSightlineCard(
                                           sightline: data.sightline!,
@@ -648,12 +647,16 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                     );
 
                     if (isTablet) {
+                      final panelWidth = constraints.maxWidth >=
+                              Responsive.largeTabletBreakpoint
+                          ? 370.r
+                          : 330.r;
                       return Row(
                         key: const ValueKey('tablet_side_by_side_layout'),
                         children: [
                           Expanded(child: mapStageArea),
                           SizedBox(
-                            width: constraints.maxWidth >= 1100 ? 370 : 330,
+                            width: panelWidth,
                             child: BlocBuilder<BookingCubit, BookingState>(
                               buildWhen: (prev, curr) =>
                                   prev.selectedSeats != curr.selectedSeats ||
@@ -693,7 +696,7 @@ class _SeatMapScreenState extends State<SeatMapScreen> {
                             state: state,
                             controller: _sheetController,
                             availableHeight: constraints.maxHeight,
-                            collapsedHeight: _phoneCollapsedSheetHeight,
+                            collapsedHeight: phoneCollapsedHeight,
                             onRemoveSeat: cubit.removeSelectedSeat,
                             onInspectSeat: _inspectSeat,
                             onClearAll: cubit.clearSelection,
@@ -742,10 +745,10 @@ class _ZoneQuickNav extends StatelessWidget {
         Container(
           decoration: BoxDecoration(
             color: AppColors.surfaceElevated.withValues(alpha: 0.92),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(14.r),
             border: Border.all(color: AppColors.border),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
+          padding: EdgeInsets.symmetric(horizontal: 4.r, vertical: 3.r),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -756,33 +759,33 @@ class _ZoneQuickNav extends StatelessWidget {
           ),
         ),
         if (onPreviewSelected != null) ...[
-          const SizedBox(width: 8),
+          SizedBox(width: 8.r),
           InkWell(
             onTap: onPreviewSelected,
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(14.r),
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+              padding: EdgeInsets.symmetric(horizontal: 10.r, vertical: 8.r),
               decoration: BoxDecoration(
                 color: AppColors.accent.withValues(alpha: 0.18),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(14.r),
                 border: Border.all(
                   color: AppColors.accent.withValues(alpha: 0.6),
                 ),
               ),
-              child: const Row(
+              child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   Icon(
                     Icons.visibility_rounded,
-                    size: 14,
+                    size: 14.r,
                     color: AppColors.accent,
                   ),
-                  SizedBox(width: 5),
+                  SizedBox(width: 5.r),
                   Text(
                     'Stage View',
                     style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 11.5,
+                      fontSize: 11.5.sp,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -806,14 +809,14 @@ class _ZoneBtn extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(10.r),
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: 9.r, vertical: 6.r),
         child: Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textSecondary,
-            fontSize: 11.5,
+            fontSize: 11.5.sp,
             fontWeight: FontWeight.w700,
           ),
         ),

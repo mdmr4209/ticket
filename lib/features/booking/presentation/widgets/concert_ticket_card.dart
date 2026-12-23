@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
 import 'package:stageseat/features/venue/domain/entities/booking_ticket.dart';
@@ -16,22 +17,26 @@ class ConcertTicketCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final primaryTier = ticket.seats.first.tier;
     final accent = AppColors.forTier(primaryTier);
+    final notchOffset = 132.r;
 
     return ClipPath(
-      clipper: _TicketNotchClipper(),
+      clipper: _TicketNotchClipper(
+        borderRadius: 22.r,
+        notchRadius: 11.r,
+        notchOffsetFromBottom: notchOffset,
+      ),
       child: Container(
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(22.r),
           border: Border.all(color: accent.withValues(alpha: 0.45), width: 1.2),
         ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            // Top Foil Header
             Container(
-              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
+              padding: EdgeInsets.fromLTRB(20.r, 20.r, 20.r, 18.r),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
@@ -47,63 +52,67 @@ class ConcertTicketCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 9,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: accent.withValues(alpha: 0.22),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: accent.withValues(alpha: 0.6)),
-                        ),
-                        child: Text(
-                          '${primaryTier.label.toUpperCase()} ACCESS',
-                          style: TextStyle(
-                            color: accent,
-                            fontSize: 10.5,
-                            fontWeight: FontWeight.w800,
-                            letterSpacing: 1.1,
+                      Flexible(
+                        child: Container(
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 9.r,
+                            vertical: 4.r,
+                          ),
+                          decoration: BoxDecoration(
+                            color: accent.withValues(alpha: 0.22),
+                            borderRadius: BorderRadius.circular(8.r),
+                            border:
+                                Border.all(color: accent.withValues(alpha: 0.6)),
+                          ),
+                          child: Text(
+                            '${primaryTier.label.toUpperCase()} ACCESS',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: accent,
+                              fontSize: 10.5.sp,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: 1.1,
+                            ),
                           ),
                         ),
                       ),
-                      const Spacer(),
-                      const Text(
+                      SizedBox(width: 8.r),
+                      Text(
                         'STAGESEAT',
                         style: TextStyle(
                           color: AppColors.textSecondary,
-                          fontSize: 11,
+                          fontSize: 11.sp,
                           fontWeight: FontWeight.w800,
                           letterSpacing: 1.8,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.r),
                   Text(
                     ticket.eventName,
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 23,
+                      fontSize: 22.sp,
                       fontWeight: FontWeight.w800,
                       letterSpacing: -0.5,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  SizedBox(height: 4.r),
                   Text(
                     '${ticket.venueName} · Fri, 12 Feb 2027 · 7:00 PM',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textSecondary,
-                      fontSize: 12.5,
+                      fontSize: 12.5.sp,
                     ),
                   ),
                 ],
               ),
             ),
 
-            // Seat & Attendee Details
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
+              padding: EdgeInsets.fromLTRB(20.r, 18.r, 20.r, 16.r),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -118,45 +127,47 @@ class ConcertTicketCard extends StatelessWidget {
                       Expanded(
                         child: _TicketMetaField(
                           label: 'TOTAL PAID',
-                          value: CurrencyFormatter.formatBdt(ticket.pricing.total),
+                          value:
+                              CurrencyFormatter.formatBdt(ticket.pricing.total),
                           alignEnd: true,
                         ),
                       ),
                     ],
                   ),
-                  const SizedBox(height: 14),
-                  const Text(
+                  SizedBox(height: 14.r),
+                  Text(
                     'SEATS',
                     style: TextStyle(
                       color: AppColors.textMuted,
-                      fontSize: 10,
+                      fontSize: 10.sp,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 1.0,
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  SizedBox(height: 8.r),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: 8.r,
+                    runSpacing: 8.r,
                     children: [
                       for (final seat in ticket.seats)
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 6,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 10.r,
+                            vertical: 6.r,
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.surfaceElevated,
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(10.r),
                             border: Border.all(
-                              color: AppColors.forTier(seat.tier).withValues(alpha: 0.5),
+                              color: AppColors.forTier(seat.tier)
+                                  .withValues(alpha: 0.5),
                             ),
                           ),
                           child: Text(
                             '${seat.section} · R${seat.row} S${seat.number}',
-                            style: const TextStyle(
+                            style: TextStyle(
                               color: AppColors.textPrimary,
-                              fontSize: 12,
+                              fontSize: 12.sp,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
@@ -167,63 +178,61 @@ class ConcertTicketCard extends StatelessWidget {
               ),
             ),
 
-            // Perforated Tear Line
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
+              padding: EdgeInsets.symmetric(horizontal: 18.r),
               child: CustomPaint(
                 size: const Size(double.infinity, 1),
                 painter: _DashedDividerPainter(),
               ),
             ),
 
-            // Bottom QR Stub
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+              padding: EdgeInsets.fromLTRB(20.r, 18.r, 20.r, 20.r),
               child: Row(
                 children: [
                   Container(
-                    padding: const EdgeInsets.all(8),
+                    padding: EdgeInsets.all(8.r),
                     decoration: BoxDecoration(
                       color: Colors.white,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(12.r),
                     ),
                     child: CustomPaint(
-                      size: const Size(86, 86),
+                      size: Size(84.r, 84.r),
                       painter: _DeterministicQrPainter(seed: ticket.bookingCode),
                     ),
                   ),
-                  const SizedBox(width: 16),
+                  SizedBox(width: 16.r),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'BOOKING REFERENCE',
                           style: TextStyle(
                             color: AppColors.textMuted,
-                            fontSize: 10,
+                            fontSize: 10.sp,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.0,
                           ),
                         ),
-                        const SizedBox(height: 4),
+                        SizedBox(height: 4.r),
                         Text(
                           ticket.bookingCode,
                           key: const ValueKey('ticket_booking_code'),
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.stageGold,
-                            fontSize: 22,
+                            fontSize: 21.sp,
                             fontWeight: FontWeight.w800,
                             letterSpacing: 1.4,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            fontFeatures: const [FontFeature.tabularFigures()],
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        const Text(
+                        SizedBox(height: 6.r),
+                        Text(
                           'Scan at Bashundhara Arena Gate A–D from 5:30 PM onwards.',
                           style: TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 11.5,
+                            fontSize: 11.5.sp,
                             height: 1.35,
                           ),
                         ),
@@ -259,21 +268,21 @@ class _TicketMetaField extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textMuted,
-            fontSize: 10,
+            fontSize: 10.sp,
             fontWeight: FontWeight.w800,
             letterSpacing: 1.0,
           ),
         ),
-        const SizedBox(height: 3),
+        SizedBox(height: 3.r),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             color: AppColors.textPrimary,
-            fontSize: 15,
+            fontSize: 15.sp,
             fontWeight: FontWeight.w700,
-            fontFeatures: [FontFeature.tabularFigures()],
+            fontFeatures: const [FontFeature.tabularFigures()],
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -284,19 +293,34 @@ class _TicketMetaField extends StatelessWidget {
 }
 
 class _TicketNotchClipper extends CustomClipper<Path> {
+  const _TicketNotchClipper({
+    required this.borderRadius,
+    required this.notchRadius,
+    required this.notchOffsetFromBottom,
+  });
+
+  final double borderRadius;
+  final double notchRadius;
+  final double notchOffsetFromBottom;
+
   @override
   Path getClip(Size size) {
-    const notchRadius = 11.0;
-    final notchY = size.height - 134.0;
+    final notchY = size.height - notchOffsetFromBottom;
     final path = Path()
       ..addRRect(
-        RRect.fromRectAndRadius(Offset.zero & size, const Radius.circular(22)),
+        RRect.fromRectAndRadius(
+          Offset.zero & size,
+          Radius.circular(borderRadius),
+        ),
       );
     final leftNotch = Path()
       ..addOval(Rect.fromCircle(center: Offset(0, notchY), radius: notchRadius));
     final rightNotch = Path()
       ..addOval(
-        Rect.fromCircle(center: Offset(size.width, notchY), radius: notchRadius),
+        Rect.fromCircle(
+          center: Offset(size.width, notchY),
+          radius: notchRadius,
+        ),
       );
     return Path.combine(
       PathOperation.difference,
@@ -306,7 +330,10 @@ class _TicketNotchClipper extends CustomClipper<Path> {
   }
 
   @override
-  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
+  bool shouldReclip(covariant _TicketNotchClipper oldClipper) =>
+      oldClipper.borderRadius != borderRadius ||
+      oldClipper.notchRadius != notchRadius ||
+      oldClipper.notchOffsetFromBottom != notchOffsetFromBottom;
 }
 
 class _DashedDividerPainter extends CustomPainter {
@@ -328,7 +355,6 @@ class _DashedDividerPainter extends CustomPainter {
   bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
 }
 
-/// Crisp vector QR-style pass pattern seeded deterministically from booking code.
 class _DeterministicQrPainter extends CustomPainter {
   _DeterministicQrPainter({required this.seed});
 
@@ -347,7 +373,12 @@ class _DeterministicQrPainter extends CustomPainter {
           final isInner = r >= 2 && r <= 4 && c >= 2 && c <= 4;
           if (isOuter || isInner) {
             canvas.drawRect(
-              Rect.fromLTWH((ox + c) * cell, (oy + r) * cell, cell + 0.3, cell + 0.3),
+              Rect.fromLTWH(
+                (ox + c) * cell,
+                (oy + r) * cell,
+                cell + 0.3,
+                cell + 0.3,
+              ),
               paint,
             );
           }

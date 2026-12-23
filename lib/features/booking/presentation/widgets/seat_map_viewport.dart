@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/features/booking/presentation/cubit/seat_render_store.dart';
 import 'package:stageseat/features/booking/presentation/widgets/seat_effects_painter.dart';
@@ -364,8 +365,8 @@ class _SeatMapViewportState extends State<SeatMapViewport>
 
             // Floating zoom controls (bottom-right of canvas, cleanly above bottom sheet)
             Positioned(
-              right: 12,
-              bottom: 14 + widget.bottomControlsInset,
+              right: 12.r,
+              bottom: 14.r + widget.bottomControlsInset,
               child: _MapZoomControls(
                 onZoomIn: () => zoomBy(1.55),
                 onZoomOut: () => zoomBy(0.65),
@@ -395,7 +396,7 @@ class _MapZoomControls extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated.withValues(alpha: 0.92),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.border),
         boxShadow: const [
           BoxShadow(
@@ -448,11 +449,11 @@ class _ZoomButton extends StatelessWidget {
       message: tooltip,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         child: SizedBox(
-          width: 40,
-          height: 38,
-          child: Icon(icon, size: 19, color: AppColors.textPrimary),
+          width: 40.r,
+          height: 38.r,
+          child: Icon(icon, size: 19.r, color: AppColors.textPrimary),
         ),
       ),
     );

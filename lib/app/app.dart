@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_theme.dart';
+import 'package:stageseat/core/utils/responsive_utils.dart';
 import 'package:stageseat/features/booking/presentation/cubit/booking_cubit.dart';
 import 'package:stageseat/features/booking/presentation/cubit/performance_overlay_cubit.dart';
 import 'package:stageseat/features/booking/presentation/cubit/seat_render_store.dart';
@@ -47,15 +49,32 @@ class StageSeatApp extends StatelessWidget {
           );
 
     return MultiBlocProvider(
-      providers: [bookingProvider, perfProvider],
-      child: BlocBuilder<PerformanceOverlayCubit, bool>(
-        builder: (context, showPerformanceOverlay) {
-          return MaterialApp(
-            title: 'StageSeat',
-            debugShowCheckedModeBanner: false,
-            showPerformanceOverlay: showPerformanceOverlay,
-            theme: AppTheme.dark,
-            home: home ?? const EventScreen(),
+      providers: [
+        bookingProvider,
+        perfProvider,
+      ],
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return ScreenUtilInit(
+            designSize: Responsive.designSizeFor(constraints),
+            minTextAdapt: true,
+            splitScreenMode: true,
+            rebuildFactor: RebuildFactors.size,
+            fontSizeResolver: Responsive.fontSizeResolver,
+            builder: (context, child) {
+              return BlocBuilder<PerformanceOverlayCubit, bool>(
+                builder: (context, showPerformanceOverlay) {
+                  return MaterialApp(
+                    title: 'StageSeat',
+                    debugShowCheckedModeBanner: false,
+                    showPerformanceOverlay: showPerformanceOverlay,
+                    theme: AppTheme.dark,
+                    home: child,
+                  );
+                },
+              );
+            },
+            child: home ?? const EventScreen(),
           );
         },
       ),

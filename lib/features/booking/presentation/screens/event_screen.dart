@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
+import 'package:stageseat/core/utils/responsive_utils.dart';
 import 'package:stageseat/features/booking/presentation/cubit/booking_cubit.dart';
 import 'package:stageseat/features/booking/presentation/cubit/booking_state.dart';
 import 'package:stageseat/features/booking/presentation/cubit/performance_overlay_cubit.dart';
@@ -48,47 +50,47 @@ class EventScreen extends StatelessWidget {
     return Scaffold(
       body: LayoutBuilder(
         builder: (context, constraints) {
-          final isTablet = constraints.maxWidth >= 840;
+          final isTablet = Responsive.isTabletWidth(constraints.maxWidth);
 
           return CustomScrollView(
             slivers: [
               SliverToBoxAdapter(
                 child: Stack(
                   children: [
-                    EventHeroStage(height: isTablet ? 290 : 250),
+                    EventHeroStage(height: isTablet ? 280.h : 246.h),
                     SafeArea(
                       bottom: false,
                       child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 18,
-                          vertical: 10,
+                        padding: EdgeInsets.symmetric(
+                          horizontal: 18.r,
+                          vertical: 10.r,
                         ),
                         child: Row(
                           children: [
                             Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 11,
-                                vertical: 6,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: 11.r,
+                                vertical: 6.r,
                               ),
                               decoration: BoxDecoration(
                                 color: AppColors.surface.withValues(alpha: 0.78),
-                                borderRadius: BorderRadius.circular(20),
+                                borderRadius: BorderRadius.circular(20.r),
                                 border: Border.all(color: AppColors.border),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
                                   Icon(
                                     Icons.graphic_eq_rounded,
-                                    size: 15,
+                                    size: 15.r,
                                     color: AppColors.stageGold,
                                   ),
-                                  SizedBox(width: 6),
+                                  SizedBox(width: 6.r),
                                   Text(
                                     'STAGESEAT',
                                     style: TextStyle(
                                       color: AppColors.textPrimary,
-                                      fontSize: 11.5,
+                                      fontSize: 11.5.sp,
                                       fontWeight: FontWeight.w800,
                                       letterSpacing: 1.8,
                                     ),
@@ -107,11 +109,11 @@ class EventScreen extends StatelessWidget {
                                     onTap: () => context
                                         .read<PerformanceOverlayCubit>()
                                         .toggle(),
-                                    borderRadius: BorderRadius.circular(20),
+                                    borderRadius: BorderRadius.circular(20.r),
                                     child: Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 6,
+                                      padding: EdgeInsets.symmetric(
+                                        horizontal: 10.r,
+                                        vertical: 6.r,
                                       ),
                                       decoration: BoxDecoration(
                                         color: showPerf
@@ -119,7 +121,8 @@ class EventScreen extends StatelessWidget {
                                                 .withValues(alpha: 0.2)
                                             : AppColors.surface
                                                 .withValues(alpha: 0.72),
-                                        borderRadius: BorderRadius.circular(20),
+                                        borderRadius:
+                                            BorderRadius.circular(20.r),
                                         border: Border.all(
                                           color: showPerf
                                               ? AppColors.accent
@@ -131,19 +134,19 @@ class EventScreen extends StatelessWidget {
                                         children: [
                                           Icon(
                                             Icons.speed_rounded,
-                                            size: 14,
+                                            size: 14.r,
                                             color: showPerf
                                                 ? AppColors.accent
                                                 : AppColors.textSecondary,
                                           ),
-                                          const SizedBox(width: 4),
+                                          SizedBox(width: 4.r),
                                           Text(
                                             'FPS',
                                             style: TextStyle(
                                               color: showPerf
                                                   ? AppColors.accent
                                                   : AppColors.textSecondary,
-                                              fontSize: 11,
+                                              fontSize: 11.sp,
                                               fontWeight: FontWeight.w700,
                                             ),
                                           ),
@@ -159,12 +162,12 @@ class EventScreen extends StatelessWidget {
                       ),
                     ),
                     Positioned(
-                      left: 20,
-                      right: 20,
-                      bottom: 14,
+                      left: 20.r,
+                      right: 20.r,
+                      bottom: 14.r,
                       child: Center(
                         child: ConstrainedBox(
-                          constraints: const BoxConstraints(maxWidth: 960),
+                          constraints: BoxConstraints(maxWidth: 960.r),
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
@@ -179,7 +182,7 @@ class EventScreen extends StatelessWidget {
                                   totalSeats: counts.total,
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              SizedBox(height: 10.r),
                               BlocSelector<BookingCubit, BookingState, String>(
                                 selector: (s) => s.meta.displayEventName,
                                 builder: (context, eventName) => Text(
@@ -199,9 +202,9 @@ class EventScreen extends StatelessWidget {
               SliverToBoxAdapter(
                 child: Center(
                   child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 960),
+                    constraints: BoxConstraints(maxWidth: 960.r),
                     child: Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 6, 20, 36),
+                      padding: EdgeInsets.fromLTRB(20.r, 6.r, 20.r, 36.r),
                       child: BlocSelector<BookingCubit, BookingState,
                           ({VenueMeta meta, Map<SeatTier, int> prices})>(
                         selector: (s) =>
@@ -219,7 +222,7 @@ class EventScreen extends StatelessWidget {
                                     onBookPressed: () => _openSeatMap(context),
                                   ),
                                 ),
-                                const SizedBox(width: 24),
+                                SizedBox(width: 24.r),
                                 Expanded(
                                   flex: 10,
                                   child: _TierPricingSection(
@@ -241,7 +244,7 @@ class EventScreen extends StatelessWidget {
                                 maxSeats: data.meta.maxSeatsPerOrder,
                                 onBookPressed: () => _openSeatMap(context),
                               ),
-                              const SizedBox(height: 24),
+                              SizedBox(height: 24.r),
                               _TierPricingSection(
                                 priceByTier: data.prices,
                                 onSelectTier: (tier) => _openSeatMap(
@@ -277,35 +280,35 @@ class _LiveDemandPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: EdgeInsets.symmetric(horizontal: 10.r, vertical: 5.r),
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated.withValues(alpha: 0.9),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(20.r),
         border: Border.all(color: AppColors.selected.withValues(alpha: 0.45)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 7,
-            height: 7,
+            width: 7.r,
+            height: 7.r,
             decoration: const BoxDecoration(
               color: AppColors.selected,
               shape: BoxShape.circle,
             ),
           ),
-          const SizedBox(width: 7),
+          SizedBox(width: 7.r),
           Flexible(
             child: Text(
               'LIVE DEMAND · $availableCount of $totalSeats seats open',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
+              style: TextStyle(
                 color: AppColors.textPrimary,
-                fontSize: 11,
+                fontSize: 11.sp,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.4,
-                fontFeatures: [FontFeature.tabularFigures()],
+                fontFeatures: const [FontFeature.tabularFigures()],
               ),
             ),
           ),
@@ -331,20 +334,20 @@ class _EventOverviewColumn extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
+        Text(
           'An electric night of contemporary Bangla rock, orchestral fusion, and live arena visuals under one roof.',
           style: TextStyle(
             color: AppColors.textSecondary,
-            fontSize: 14.5,
+            fontSize: 14.5.sp,
             height: 1.5,
           ),
         ),
-        const SizedBox(height: 18),
+        SizedBox(height: 18.r),
         Container(
-          padding: const EdgeInsets.all(14),
+          padding: EdgeInsets.all(14.r),
           decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(16.r),
             border: Border.all(color: AppColors.borderSubtle),
           ),
           child: Column(
@@ -354,18 +357,18 @@ class _EventOverviewColumn extends StatelessWidget {
                 title: 'Friday, 12 February 2027',
                 subtitle: 'Doors 5:30 PM · Showtime 7:00 PM BST',
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
-                child: Divider(height: 1, color: AppColors.borderSubtle),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 10.r),
+                child: const Divider(height: 1, color: AppColors.borderSubtle),
               ),
               _InfoRow(
                 icon: Icons.location_on_rounded,
                 title: venueName,
                 subtitle: '9 sections · 2,880 seats · 30 accessible spots',
               ),
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 10),
-                child: Divider(height: 1, color: AppColors.borderSubtle),
+              Padding(
+                padding: EdgeInsets.symmetric(vertical: 10.r),
+                child: const Divider(height: 1, color: AppColors.borderSubtle),
               ),
               const _InfoRow(
                 icon: Icons.visibility_rounded,
@@ -377,13 +380,13 @@ class _EventOverviewColumn extends StatelessWidget {
             ],
           ),
         ),
-        const SizedBox(height: 20),
+        SizedBox(height: 20.r),
         SizedBox(
-          height: 54,
+          height: 52.r,
           child: ElevatedButton.icon(
             key: const ValueKey('select_seats_cta'),
             onPressed: onBookPressed,
-            icon: const Icon(Icons.event_seat_rounded, size: 20),
+            icon: Icon(Icons.event_seat_rounded, size: 20.r),
             label: Text('Select Your Seats (Up to $maxSeats)'),
           ),
         ),
@@ -410,33 +413,33 @@ class _InfoRow extends StatelessWidget {
     return Row(
       children: [
         Container(
-          width: 38,
-          height: 38,
+          width: 38.r,
+          height: 38.r,
           decoration: BoxDecoration(
             color: accent.withValues(alpha: 0.14),
-            borderRadius: BorderRadius.circular(11),
+            borderRadius: BorderRadius.circular(11.r),
           ),
-          child: Icon(icon, size: 19, color: accent),
+          child: Icon(icon, size: 19.r, color: accent),
         ),
-        const SizedBox(width: 12),
+        SizedBox(width: 12.r),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 13.5,
+                  fontSize: 13.5.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              const SizedBox(height: 2),
+              SizedBox(height: 2.r),
               Text(
                 subtitle,
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textSecondary,
-                  fontSize: 12,
+                  fontSize: 12.sp,
                 ),
               ),
             ],
@@ -471,28 +474,28 @@ class _TierPricingSection extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
               ),
             ),
-            const SizedBox(width: 8),
-            const Flexible(
+            SizedBox(width: 8.r),
+            Flexible(
               child: Text(
                 'Tap to spotlight',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12.sp),
               ),
             ),
           ],
         ),
-        const SizedBox(height: 12),
+        SizedBox(height: 12.r),
         for (final tier in SeatTier.values) ...[
           InkWell(
             onTap: () => onSelectTier(tier),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(14.r),
             child: Container(
-              margin: const EdgeInsets.only(bottom: 10),
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+              margin: EdgeInsets.only(bottom: 10.r),
+              padding: EdgeInsets.symmetric(horizontal: 14.r, vertical: 13.r),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(14.r),
                 border: Border.all(
                   color: AppColors.forTier(tier).withValues(alpha: 0.28),
                 ),
@@ -500,31 +503,31 @@ class _TierPricingSection extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 12,
-                    height: 32,
+                    width: 12.r,
+                    height: 32.r,
                     decoration: BoxDecoration(
                       color: AppColors.forTier(tier),
-                      borderRadius: BorderRadius.circular(6),
+                      borderRadius: BorderRadius.circular(6.r),
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  SizedBox(width: 12.r),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
                           tier.label,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textPrimary,
-                            fontSize: 14.5,
+                            fontSize: 14.5.sp,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
                           tier.tagline,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.textSecondary,
-                            fontSize: 12,
+                            fontSize: 12.sp,
                           ),
                         ),
                       ],
@@ -534,15 +537,15 @@ class _TierPricingSection extends StatelessWidget {
                     CurrencyFormatter.formatBdt(priceByTier[tier] ?? 0),
                     style: TextStyle(
                       color: AppColors.forTier(tier),
-                      fontSize: 15.5,
+                      fontSize: 15.5.sp,
                       fontWeight: FontWeight.w800,
                       fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  const Icon(
+                  SizedBox(width: 6.r),
+                  Icon(
                     Icons.chevron_right_rounded,
-                    size: 18,
+                    size: 18.r,
                     color: AppColors.textMuted,
                   ),
                 ],

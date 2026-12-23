@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
 import 'package:stageseat/features/booking/presentation/cubit/booking_state.dart';
@@ -65,11 +66,11 @@ class PhoneOrderBottomSheet extends StatelessWidget {
       snapSizes: [minSize, maxSize],
       builder: (context, scrollController) {
         return Container(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-            border: Border(top: BorderSide(color: AppColors.border)),
-            boxShadow: [
+            borderRadius: BorderRadius.vertical(top: Radius.circular(22.r)),
+            border: const Border(top: BorderSide(color: AppColors.border)),
+            boxShadow: const [
               BoxShadow(
                 color: Color(0x99000000),
                 blurRadius: 22,
@@ -91,18 +92,18 @@ class PhoneOrderBottomSheet extends StatelessWidget {
                       behavior: HitTestBehavior.opaque,
                       onTap: () => _toggleSheet(minSize, maxSize),
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                        padding: EdgeInsets.fromLTRB(16.w, 8.r, 16.w, 8.r),
                         child: Column(
                           children: [
                             Container(
-                              width: 38,
-                              height: 4,
+                              width: 38.r,
+                              height: 4.r,
                               decoration: BoxDecoration(
                                 color: AppColors.border,
-                                borderRadius: BorderRadius.circular(2),
+                                borderRadius: BorderRadius.circular(2.r),
                               ),
                             ),
-                            const SizedBox(height: 8),
+                            SizedBox(height: 8.r),
                             Row(
                               children: [
                                 Flexible(
@@ -113,17 +114,18 @@ class PhoneOrderBottomSheet extends StatelessWidget {
                                     overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
-                                const SizedBox(width: 8),
+                                SizedBox(width: 8.r),
                                 Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 2,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 8.r,
+                                    vertical: 2.r,
                                   ),
                                   decoration: BoxDecoration(
                                     color: hasSelection
-                                        ? AppColors.selected.withValues(alpha: 0.16)
+                                        ? AppColors.selected
+                                            .withValues(alpha: 0.16)
                                         : AppColors.surfaceHighlight,
-                                    borderRadius: BorderRadius.circular(10),
+                                    borderRadius: BorderRadius.circular(10.r),
                                   ),
                                   child: Text(
                                     '${state.selectedCount} / ${state.maxSeats}',
@@ -131,7 +133,7 @@ class PhoneOrderBottomSheet extends StatelessWidget {
                                       color: hasSelection
                                           ? AppColors.selected
                                           : AppColors.textMuted,
-                                      fontSize: 11.5,
+                                      fontSize: 11.5.sp,
                                       fontWeight: FontWeight.w800,
                                       fontFeatures: const [
                                         FontFeature.tabularFigures(),
@@ -145,16 +147,16 @@ class PhoneOrderBottomSheet extends StatelessWidget {
                                   children: [
                                     Text(
                                       hasSelection ? 'Details' : 'Quick pick',
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         color: AppColors.textMuted,
-                                        fontSize: 11,
+                                        fontSize: 11.sp,
                                         fontWeight: FontWeight.w600,
                                       ),
                                     ),
-                                    const SizedBox(width: 2),
-                                    const Icon(
+                                    SizedBox(width: 2.r),
+                                    Icon(
                                       Icons.keyboard_arrow_up_rounded,
-                                      size: 16,
+                                      size: 16.r,
                                       color: AppColors.textMuted,
                                     ),
                                   ],
@@ -168,17 +170,17 @@ class PhoneOrderBottomSheet extends StatelessWidget {
 
                     // Always-visible compact Total + Checkout CTA bar
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                      padding: EdgeInsets.fromLTRB(16.w, 0, 16.w, 12.r),
                       child: Row(
                         children: [
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              Text(
                                 'TOTAL (BDT)',
                                 style: TextStyle(
                                   color: AppColors.textMuted,
-                                  fontSize: 9.5,
+                                  fontSize: 9.5.sp,
                                   fontWeight: FontWeight.w800,
                                   letterSpacing: 0.8,
                                 ),
@@ -188,33 +190,36 @@ class PhoneOrderBottomSheet extends StatelessWidget {
                                 child: Text(
                                   CurrencyFormatter.formatBdt(pricing.total),
                                   key: ValueKey(pricing.total),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.textPrimary,
-                                    fontSize: 20,
+                                    fontSize: 20.sp,
                                     fontWeight: FontWeight.w800,
                                     letterSpacing: -0.4,
-                                    fontFeatures: [FontFeature.tabularFigures()],
+                                    fontFeatures: const [
+                                      FontFeature.tabularFigures(),
+                                    ],
                                   ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(width: 14),
+                          SizedBox(width: 14.w),
                           Expanded(
                             child: SizedBox(
-                              height: 44,
+                              height: 44.r,
                               child: ElevatedButton.icon(
                                 key: const ValueKey('checkout_cta_button'),
-                                onPressed: hasSelection ? onProceedToCheckout : null,
+                                onPressed:
+                                    hasSelection ? onProceedToCheckout : null,
                                 style: ElevatedButton.styleFrom(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 14,
-                                    vertical: 10,
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 14.r,
+                                    vertical: 10.r,
                                   ),
                                 ),
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.confirmation_number_rounded,
-                                  size: 17,
+                                  size: 17.r,
                                 ),
                                 label: Text(
                                   hasSelection
@@ -233,7 +238,12 @@ class PhoneOrderBottomSheet extends StatelessWidget {
                     // Expandable drawer content revealed when sliding upward
                     const Divider(height: 1, color: AppColors.borderSubtle),
                     Padding(
-                      padding: EdgeInsets.fromLTRB(16, 14, 16, 16 + safeBottom),
+                      padding: EdgeInsets.fromLTRB(
+                        16.w,
+                        14.r,
+                        16.w,
+                        16.r + safeBottom,
+                      ),
                       child: !hasSelection
                           ? _EmptyQuickPickCard(onFindTogether: onFindTogether)
                           : Column(
@@ -241,11 +251,11 @@ class PhoneOrderBottomSheet extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    const Text(
+                                    Text(
                                       'SELECTED SEATS',
                                       style: TextStyle(
                                         color: AppColors.textMuted,
-                                        fontSize: 10,
+                                        fontSize: 10.sp,
                                         fontWeight: FontWeight.w800,
                                         letterSpacing: 0.9,
                                       ),
@@ -255,32 +265,32 @@ class PhoneOrderBottomSheet extends StatelessWidget {
                                       onPressed: onClearAll,
                                       style: TextButton.styleFrom(
                                         foregroundColor: AppColors.textSecondary,
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 2,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 8.r,
+                                          vertical: 2.r,
                                         ),
                                         minimumSize: Size.zero,
                                         tapTargetSize:
                                             MaterialTapTargetSize.shrinkWrap,
                                       ),
-                                      child: const Text(
+                                      child: Text(
                                         'Clear all',
-                                        style: TextStyle(fontSize: 12),
+                                        style: TextStyle(fontSize: 12.sp),
                                       ),
                                     ),
                                   ],
                                 ),
-                                const SizedBox(height: 8),
+                                SizedBox(height: 8.r),
                                 _SelectedSeatsList(
                                   seats: state.selectedSeats,
                                   priceByTier: state.priceByTier,
                                   onInspectSeat: onInspectSeat,
                                   onRemoveSeat: onRemoveSeat,
                                 ),
-                                const SizedBox(height: 10),
+                                SizedBox(height: 10.r),
                                 _TierBreakdownCard(state: state),
                                 if (onSimulateConflict != null) ...[
-                                  const SizedBox(height: 10),
+                                  SizedBox(height: 10.r),
                                   _LiveDemandTestStrip(
                                     onSimulateConflict: onSimulateConflict!,
                                   ),
@@ -332,7 +342,7 @@ class OrderSummaryPanel extends StatelessWidget {
         color: AppColors.surface,
         border: Border(left: BorderSide(color: AppColors.borderSubtle)),
       ),
-      padding: const EdgeInsets.all(18),
+      padding: EdgeInsets.all(18.r),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -346,20 +356,20 @@ class OrderSummaryPanel extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                 ),
               ),
-              const SizedBox(width: 8),
+              SizedBox(width: 8.r),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                padding: EdgeInsets.symmetric(horizontal: 8.r, vertical: 3.r),
                 decoration: BoxDecoration(
                   color: hasSelection
                       ? AppColors.selected.withValues(alpha: 0.16)
                       : AppColors.surfaceHighlight,
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(10.r),
                 ),
                 child: Text(
                   '${state.selectedCount} / ${state.maxSeats}',
                   style: TextStyle(
                     color: hasSelection ? AppColors.selected : AppColors.textMuted,
-                    fontSize: 12,
+                    fontSize: 12.sp,
                     fontWeight: FontWeight.w800,
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
@@ -371,15 +381,15 @@ class OrderSummaryPanel extends StatelessWidget {
                   onPressed: onClearAll,
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.textSecondary,
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: EdgeInsets.symmetric(horizontal: 8.r, vertical: 4.r),
                     minimumSize: Size.zero,
                     tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                   ),
-                  child: const Text('Clear', style: TextStyle(fontSize: 12)),
+                  child: Text('Clear', style: TextStyle(fontSize: 12.sp)),
                 ),
             ],
           ),
-          const SizedBox(height: 12),
+          SizedBox(height: 12.r),
 
           if (!hasSelection) ...[
             _EmptyQuickPickCard(onFindTogether: onFindTogether),
@@ -395,58 +405,60 @@ class OrderSummaryPanel extends StatelessWidget {
                     onInspectSeat: onInspectSeat,
                     onRemoveSeat: onRemoveSeat,
                   ),
-                  const SizedBox(height: 14),
+                  SizedBox(height: 14.r),
                   _TierBreakdownCard(state: state),
                   if (onSimulateConflict != null) ...[
-                    const SizedBox(height: 12),
+                    SizedBox(height: 12.r),
                     _LiveDemandTestStrip(onSimulateConflict: onSimulateConflict!),
                   ],
                 ],
               ),
             ),
 
-          const SizedBox(height: 12),
+          SizedBox(height: 12.r),
           const Divider(height: 1, color: AppColors.borderSubtle),
-          const SizedBox(height: 12),
+          SizedBox(height: 12.r),
           Row(
             children: [
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  Text(
                     'TOTAL (BDT)',
                     style: TextStyle(
                       color: AppColors.textMuted,
-                      fontSize: 10,
+                      fontSize: 10.sp,
                       fontWeight: FontWeight.w800,
                       letterSpacing: 0.8,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  SizedBox(height: 2.r),
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 200),
                     child: Text(
                       CurrencyFormatter.formatBdt(pricing.total),
                       key: ValueKey(pricing.total),
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textPrimary,
-                        fontSize: 22,
+                        fontSize: 22.sp,
                         fontWeight: FontWeight.w800,
                         letterSpacing: -0.5,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
                 ],
               ),
-              const SizedBox(width: 14),
+              SizedBox(width: 14.r),
               Expanded(
                 child: ElevatedButton.icon(
                   key: const ValueKey('checkout_cta_button'),
                   onPressed: hasSelection ? onProceedToCheckout : null,
-                  icon: const Icon(Icons.confirmation_number_rounded, size: 18),
+                  icon: Icon(Icons.confirmation_number_rounded, size: 18.r),
                   label: Text(
-                    hasSelection ? 'Checkout (${state.selectedCount})' : 'Select Seats',
+                    hasSelection
+                        ? 'Checkout (${state.selectedCount})'
+                        : 'Select Seats',
                   ),
                 ),
               ),
@@ -466,37 +478,37 @@ class _EmptyQuickPickCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: EdgeInsets.all(14.r),
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(14.r),
         border: Border.all(color: AppColors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Tap any colored seat to pick, or hold a seat to preview the stage sightline.',
             style: TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 12.5,
+              fontSize: 12.5.sp,
               height: 1.4,
             ),
           ),
-          const SizedBox(height: 12),
-          const Text(
+          SizedBox(height: 12.r),
+          Text(
             'QUICK PICK ADJACENT SEATS',
             style: TextStyle(
               color: AppColors.textMuted,
-              fontSize: 10,
+              fontSize: 10.sp,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.9,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8.r),
           Wrap(
-            spacing: 8,
-            runSpacing: 8,
+            spacing: 8.r,
+            runSpacing: 8.r,
             children: [
               for (final n in const [2, 3, 4])
                 ActionChip(
@@ -504,16 +516,16 @@ class _EmptyQuickPickCard extends StatelessWidget {
                   backgroundColor: AppColors.surface,
                   side: const BorderSide(color: AppColors.border),
                   visualDensity: VisualDensity.compact,
-                  avatar: const Icon(
+                  avatar: Icon(
                     Icons.groups_2_rounded,
-                    size: 15,
+                    size: 15.r,
                     color: AppColors.stageGold,
                   ),
                   label: Text(
                     'Best $n together',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 12,
+                      fontSize: 12.sp,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -545,31 +557,31 @@ class _SelectedSeatsList extends StatelessWidget {
       children: [
         for (final seat in seats) ...[
           Container(
-            margin: const EdgeInsets.only(bottom: 8),
+            margin: EdgeInsets.only(bottom: 8.r),
             decoration: BoxDecoration(
               color: AppColors.surfaceElevated,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(12.r),
               border: Border.all(
                 color: AppColors.forTier(seat.tier).withValues(alpha: 0.35),
               ),
             ),
             child: ListTile(
               dense: true,
-              contentPadding: const EdgeInsets.only(left: 12, right: 4),
+              contentPadding: EdgeInsets.only(left: 12.r, right: 4.r),
               onTap: () => onInspectSeat(seat),
               leading: Container(
-                width: 10,
-                height: 30,
+                width: 10.r,
+                height: 30.r,
                 decoration: BoxDecoration(
                   color: AppColors.forTier(seat.tier),
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(4.r),
                 ),
               ),
               title: Text(
                 '${seat.section} · Row ${seat.row}, Seat ${seat.number}',
-                style: const TextStyle(
+                style: TextStyle(
                   color: AppColors.textPrimary,
-                  fontSize: 13,
+                  fontSize: 13.sp,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -580,21 +592,22 @@ class _SelectedSeatsList extends StatelessWidget {
                       '${seat.tier.label} · ${CurrencyFormatter.formatBdt(priceByTier[seat.tier] ?? 0)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 11.5,
-                        fontFeatures: [FontFeature.tabularFigures()],
+                        fontSize: 11.5.sp,
+                        fontFeatures: const [FontFeature.tabularFigures()],
                       ),
                     ),
                   ),
-                  const SizedBox(width: 6),
-                  const Icon(Icons.visibility_rounded, size: 12, color: AppColors.accent),
-                  const SizedBox(width: 2),
-                  const Text(
+                  SizedBox(width: 6.r),
+                  Icon(Icons.visibility_rounded,
+                      size: 12.r, color: AppColors.accent),
+                  SizedBox(width: 2.r),
+                  Text(
                     'View',
                     style: TextStyle(
                       color: AppColors.accent,
-                      fontSize: 11,
+                      fontSize: 11.sp,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -603,9 +616,9 @@ class _SelectedSeatsList extends StatelessWidget {
               trailing: IconButton(
                 onPressed: () => onRemoveSeat(seat.index),
                 tooltip: 'Remove seat',
-                icon: const Icon(
+                icon: Icon(
                   Icons.close_rounded,
-                  size: 17,
+                  size: 17.r,
                   color: AppColors.textSecondary,
                 ),
               ),
@@ -625,56 +638,56 @@ class _TierBreakdownCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: EdgeInsets.all(12.r),
       decoration: BoxDecoration(
         color: AppColors.surfaceElevated,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(12.r),
         border: Border.all(color: AppColors.borderSubtle),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'PRICE BREAKDOWN',
             style: TextStyle(
               color: AppColors.textMuted,
-              fontSize: 10,
+              fontSize: 10.sp,
               fontWeight: FontWeight.w800,
               letterSpacing: 0.9,
             ),
           ),
-          const SizedBox(height: 8),
+          SizedBox(height: 8.r),
           for (final item in state.pricing.lineItems)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 3),
+              padding: EdgeInsets.symmetric(vertical: 3.r),
               child: Row(
                 children: [
                   Container(
-                    width: 8,
-                    height: 8,
+                    width: 8.r,
+                    height: 8.r,
                     decoration: BoxDecoration(
                       color: AppColors.forTier(item.tier),
                       shape: BoxShape.circle,
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 8.r),
                   Expanded(
                     child: Text(
                       '${item.tier.label} × ${item.quantity}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.textSecondary,
-                        fontSize: 12.5,
+                        fontSize: 12.5.sp,
                         fontWeight: FontWeight.w600,
                       ),
                     ),
                   ),
                   Text(
                     CurrencyFormatter.formatBdt(item.subtotal),
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.textPrimary,
-                      fontSize: 12.5,
+                      fontSize: 12.5.sp,
                       fontWeight: FontWeight.w700,
-                      fontFeatures: [FontFeature.tabularFigures()],
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                 ],
@@ -698,9 +711,9 @@ class _LiveDemandTestStrip extends StatelessWidget {
       style: OutlinedButton.styleFrom(
         foregroundColor: AppColors.conflict,
         side: BorderSide(color: AppColors.conflict.withValues(alpha: 0.4)),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        padding: EdgeInsets.symmetric(horizontal: 12.r, vertical: 10.r),
       ),
-      icon: const Icon(Icons.bolt_rounded, size: 16),
+      icon: Icon(Icons.bolt_rounded, size: 16.r),
       label: const Text('Simulate Seat Taken (Test Recovery)'),
     );
   }

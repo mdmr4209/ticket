@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 
 abstract final class AppTheme {
@@ -21,70 +22,70 @@ abstract final class AppTheme {
       scaffoldBackgroundColor: AppColors.background,
       cardColor: AppColors.surface,
       dividerColor: AppColors.borderSubtle,
-      appBarTheme: const AppBarTheme(
+      appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 18,
+          fontSize: 18.sp,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.3,
         ),
-        iconTheme: IconThemeData(color: AppColors.textPrimary),
+        iconTheme: const IconThemeData(color: AppColors.textPrimary),
       ),
       textTheme: base.textTheme.copyWith(
-        displaySmall: const TextStyle(
+        displaySmall: TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 32,
+          fontSize: 31.sp,
           fontWeight: FontWeight.w800,
           letterSpacing: -0.9,
           height: 1.08,
         ),
-        headlineMedium: const TextStyle(
+        headlineMedium: TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 24,
+          fontSize: 24.sp,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.5,
           height: 1.15,
         ),
-        headlineSmall: const TextStyle(
+        headlineSmall: TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 20,
+          fontSize: 20.sp,
           fontWeight: FontWeight.w700,
           letterSpacing: -0.4,
         ),
-        titleMedium: const TextStyle(
+        titleMedium: TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 16,
+          fontSize: 16.sp,
           fontWeight: FontWeight.w600,
           letterSpacing: -0.2,
         ),
-        titleSmall: const TextStyle(
+        titleSmall: TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 14,
+          fontSize: 14.sp,
           fontWeight: FontWeight.w600,
         ),
-        bodyMedium: const TextStyle(
+        bodyMedium: TextStyle(
           color: AppColors.textSecondary,
-          fontSize: 14,
+          fontSize: 14.sp,
           height: 1.45,
         ),
-        bodySmall: const TextStyle(
+        bodySmall: TextStyle(
           color: AppColors.textSecondary,
-          fontSize: 12,
+          fontSize: 12.sp,
           height: 1.4,
         ),
-        labelLarge: const TextStyle(
+        labelLarge: TextStyle(
           color: AppColors.textPrimary,
-          fontSize: 14,
+          fontSize: 14.sp,
           fontWeight: FontWeight.w700,
           letterSpacing: 0.1,
         ),
-        labelSmall: const TextStyle(
+        labelSmall: TextStyle(
           color: AppColors.textMuted,
-          fontSize: 11,
+          fontSize: 11.sp,
           fontWeight: FontWeight.w600,
           letterSpacing: 0.4,
         ),
@@ -96,12 +97,12 @@ abstract final class AppTheme {
           disabledBackgroundColor: AppColors.surfaceHighlight,
           disabledForegroundColor: AppColors.textMuted,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 15),
+          padding: EdgeInsets.symmetric(horizontal: 20.w, vertical: 14.h),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(14.r),
           ),
-          textStyle: const TextStyle(
-            fontSize: 15,
+          textStyle: TextStyle(
+            fontSize: 15.sp,
             fontWeight: FontWeight.w700,
             letterSpacing: -0.1,
           ),
@@ -111,12 +112,12 @@ abstract final class AppTheme {
         style: OutlinedButton.styleFrom(
           foregroundColor: AppColors.textPrimary,
           side: const BorderSide(color: AppColors.border),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          padding: EdgeInsets.symmetric(horizontal: 14.w, vertical: 11.h),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(12.r),
           ),
-          textStyle: const TextStyle(
-            fontSize: 13,
+          textStyle: TextStyle(
+            fontSize: 13.sp,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -124,26 +125,26 @@ abstract final class AppTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: AppColors.surfaceElevated,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: EdgeInsets.symmetric(horizontal: 16.w, vertical: 14.h),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           borderSide: const BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(12.r),
           borderSide: const BorderSide(color: AppColors.stageGold, width: 1.5),
         ),
-        labelStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
-        hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
+        labelStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13.sp),
+        hintStyle: TextStyle(color: AppColors.textMuted, fontSize: 14.sp),
       ),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.surfaceElevated,
-        contentTextStyle: const TextStyle(color: AppColors.textPrimary),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        contentTextStyle: TextStyle(color: AppColors.textPrimary, fontSize: 13.sp),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12.r)),
         behavior: SnackBarBehavior.floating,
       ),
     );

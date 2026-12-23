@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
 import 'package:stageseat/features/booking/presentation/cubit/booking_cubit.dart';
@@ -73,13 +74,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           body: SafeArea(
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
+                constraints: BoxConstraints(maxWidth: 720.r),
                 child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                  padding: EdgeInsets.fromLTRB(20.r, 8.r, 20.r, 28.r),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      // Inline live conflict protection even during checkout
                       if (state.activeConflict != null) ...[
                         ConflictRecoveryBanner(
                           conflict: state.activeConflict!,
@@ -90,22 +90,21 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           },
                           onDismiss: cubit.dismissConflict,
                         ),
-                        const SizedBox(height: 16),
+                        SizedBox(height: 16.r),
                       ],
 
-                      // Event Summary Card
                       Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(16.r),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(16.r),
                           border: Border.all(color: AppColors.borderSubtle),
                         ),
                         child: Row(
                           children: [
                             Container(
-                              width: 48,
-                              height: 48,
+                              width: 48.r,
+                              height: 48.r,
                               decoration: BoxDecoration(
                                 gradient: const LinearGradient(
                                   colors: [
@@ -113,15 +112,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     AppColors.stageAmber,
                                   ],
                                 ),
-                                borderRadius: BorderRadius.circular(13),
+                                borderRadius: BorderRadius.circular(13.r),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.music_note_rounded,
-                                color: Color(0xFF1A1204),
-                                size: 26,
+                                color: const Color(0xFF1A1204),
+                                size: 26.r,
                               ),
                             ),
-                            const SizedBox(width: 14),
+                            SizedBox(width: 14.r),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -131,12 +130,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     style:
                                         Theme.of(context).textTheme.titleMedium,
                                   ),
-                                  const SizedBox(height: 3),
+                                  SizedBox(height: 3.r),
                                   Text(
                                     '${state.meta.displayVenueName} · Fri, 12 Feb 2027 · 7:00 PM',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.textSecondary,
-                                      fontSize: 12.5,
+                                      fontSize: 12.5.sp,
                                     ),
                                   ),
                                 ],
@@ -145,14 +144,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16.r),
 
-                      // Selected Seats Card
                       Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(16.r),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(16.r),
                           border: Border.all(color: AppColors.borderSubtle),
                         ),
                         child: Column(
@@ -176,71 +174,70 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               ],
                             ),
                             if (!state.hasSelection)
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 14),
-                                child: Text(
+                              Padding(
+                                padding: EdgeInsets.symmetric(vertical: 14.r),
+                                child: const Text(
                                   'No seats currently selected. Return to the seat map to pick seats.',
                                   style:
                                       TextStyle(color: AppColors.textSecondary),
                                 ),
                               )
                             else ...[
-                              const SizedBox(height: 6),
+                              SizedBox(height: 6.r),
                               for (final seat in state.selectedSeats)
                                 Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 6),
+                                  padding: EdgeInsets.symmetric(vertical: 6.r),
                                   child: Row(
                                     children: [
                                       Container(
-                                        width: 10,
-                                        height: 10,
+                                        width: 10.r,
+                                        height: 10.r,
                                         decoration: BoxDecoration(
                                           color: AppColors.forTier(seat.tier),
                                           shape: BoxShape.circle,
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      SizedBox(width: 10.r),
                                       Expanded(
                                         child: Text(
                                           '${seat.section} · ${seat.rowSeatLabel}',
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: AppColors.textPrimary,
-                                            fontSize: 14,
+                                            fontSize: 14.sp,
                                             fontWeight: FontWeight.w600,
                                           ),
                                         ),
                                       ),
                                       Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 2,
+                                        padding: EdgeInsets.symmetric(
+                                          horizontal: 8.r,
+                                          vertical: 2.r,
                                         ),
                                         decoration: BoxDecoration(
                                           color: AppColors.forTier(seat.tier)
                                               .withValues(alpha: 0.14),
                                           borderRadius:
-                                              BorderRadius.circular(6),
+                                              BorderRadius.circular(6.r),
                                         ),
                                         child: Text(
                                           seat.tier.label,
                                           style: TextStyle(
                                             color: AppColors.forTier(seat.tier),
-                                            fontSize: 11,
+                                            fontSize: 11.sp,
                                             fontWeight: FontWeight.w700,
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 10),
+                                      SizedBox(width: 10.r),
                                       Text(
                                         CurrencyFormatter.formatBdt(
                                           state.priceByTier[seat.tier] ?? 0,
                                         ),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.textPrimary,
-                                          fontSize: 13.5,
+                                          fontSize: 13.5.sp,
                                           fontWeight: FontWeight.w700,
-                                          fontFeatures: [
+                                          fontFeatures: const [
                                             FontFeature.tabularFigures(),
                                           ],
                                         ),
@@ -248,17 +245,16 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     ],
                                   ),
                                 ),
-                              const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 12),
-                                child: Divider(
+                              Padding(
+                                padding: EdgeInsets.symmetric(vertical: 12.r),
+                                child: const Divider(
                                   height: 1,
                                   color: AppColors.borderSubtle,
                                 ),
                               ),
                               for (final item in state.pricing.lineItems)
                                 Padding(
-                                  padding:
-                                      const EdgeInsets.symmetric(vertical: 3),
+                                  padding: EdgeInsets.symmetric(vertical: 3.r),
                                   child: Row(
                                     children: [
                                       Expanded(
@@ -266,22 +262,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                           '${item.quantity} × ${item.tier.label} (${CurrencyFormatter.formatBdt(item.unitPrice)})',
                                           maxLines: 1,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             color: AppColors.textSecondary,
-                                            fontSize: 13,
+                                            fontSize: 13.sp,
                                           ),
                                         ),
                                       ),
-                                      const SizedBox(width: 8),
+                                      SizedBox(width: 8.r),
                                       Text(
                                         CurrencyFormatter.formatBdt(
                                           item.subtotal,
                                         ),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.textSecondary,
-                                          fontSize: 13,
+                                          fontSize: 13.sp,
                                           fontWeight: FontWeight.w600,
-                                          fontFeatures: [
+                                          fontFeatures: const [
                                             FontFeature.tabularFigures(),
                                           ],
                                         ),
@@ -289,27 +285,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     ],
                                   ),
                                 ),
-                              const SizedBox(height: 10),
+                              SizedBox(height: 10.r),
                               Row(
                                 children: [
-                                  const Text(
-                                    'Order Total',
-                                    style: TextStyle(
-                                      color: AppColors.textPrimary,
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w800,
+                                  Expanded(
+                                    child: Text(
+                                      'Order Total',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: AppColors.textPrimary,
+                                        fontSize: 16.sp,
+                                        fontWeight: FontWeight.w800,
+                                      ),
                                     ),
                                   ),
-                                  const Spacer(),
+                                  SizedBox(width: 8.r),
                                   Text(
                                     CurrencyFormatter.formatBdt(
                                       state.pricing.total,
                                     ),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       color: AppColors.stageGold,
-                                      fontSize: 22,
+                                      fontSize: 22.sp,
                                       fontWeight: FontWeight.w800,
-                                      fontFeatures: [
+                                      fontFeatures: const [
                                         FontFeature.tabularFigures(),
                                       ],
                                     ),
@@ -320,14 +320,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 16),
+                      SizedBox(height: 16.r),
 
-                      // Attendee Pass Details Form
                       Container(
-                        padding: const EdgeInsets.all(16),
+                        padding: EdgeInsets.all(16.r),
                         decoration: BoxDecoration(
                           color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(16),
+                          borderRadius: BorderRadius.circular(16.r),
                           border: Border.all(color: AppColors.borderSubtle),
                         ),
                         child: Form(
@@ -339,22 +338,22 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 'Ticket Holder',
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
-                              const SizedBox(height: 4),
-                              const Text(
+                              SizedBox(height: 4.r),
+                              Text(
                                 'No payment required for this preview — your digital pass is generated instantly.',
                                 style: TextStyle(
                                   color: AppColors.textMuted,
-                                  fontSize: 12,
+                                  fontSize: 12.sp,
                                 ),
                               ),
-                              const SizedBox(height: 14),
+                              SizedBox(height: 14.r),
                               TextFormField(
                                 controller: _nameController,
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   labelText: 'Full Name',
                                   prefixIcon: Icon(
                                     Icons.person_outline_rounded,
-                                    size: 19,
+                                    size: 19.r,
                                   ),
                                 ),
                                 validator: (v) =>
@@ -362,15 +361,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                         ? 'Enter your name'
                                         : null,
                               ),
-                              const SizedBox(height: 12),
+                              SizedBox(height: 12.r),
                               TextFormField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
-                                decoration: const InputDecoration(
+                                decoration: InputDecoration(
                                   labelText: 'Email Address',
                                   prefixIcon: Icon(
                                     Icons.mail_outline_rounded,
-                                    size: 19,
+                                    size: 19.r,
                                   ),
                                 ),
                                 validator: (v) =>
@@ -382,14 +381,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(height: 22),
+                      SizedBox(height: 22.r),
 
                       SizedBox(
-                        height: 54,
+                        height: 52.r,
                         child: ElevatedButton.icon(
                           key: const ValueKey('confirm_booking_button'),
                           onPressed: state.hasSelection ? _confirmBooking : null,
-                          icon: const Icon(Icons.verified_rounded, size: 20),
+                          icon: Icon(Icons.verified_rounded, size: 20.r),
                           label: Text(
                             state.hasSelection
                                 ? 'Confirm Booking · ${CurrencyFormatter.formatBdt(state.pricing.total)}'

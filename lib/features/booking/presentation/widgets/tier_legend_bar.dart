@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:stageseat/app/theme/app_colors.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
 import 'package:stageseat/features/venue/domain/entities/seat_tier.dart';
@@ -26,10 +27,10 @@ class TierLegendBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SizedBox(
-      height: 38,
+      height: 38.r,
       child: ListView(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 14),
+        padding: EdgeInsets.symmetric(horizontal: 14.w),
         children: [
           for (final tier in SeatTier.values) ...[
             _TierChip(
@@ -38,7 +39,7 @@ class TierLegendBar extends StatelessWidget {
               selected: activeTier == tier,
               onTap: () => onTierSelected(tier),
             ),
-            const SizedBox(width: 8),
+            SizedBox(width: 8.w),
           ],
           _UtilityToggleChip(
             icon: Icons.accessible_rounded,
@@ -47,7 +48,7 @@ class TierLegendBar extends StatelessWidget {
             activeColor: AppColors.accent,
             onTap: onToggleAccessible,
           ),
-          const SizedBox(width: 8),
+          SizedBox(width: 8.w),
           _UtilityToggleChip(
             icon: Icons.visibility_rounded,
             label: 'Sightlines',
@@ -79,13 +80,14 @@ class _TierChip extends StatelessWidget {
     final color = AppColors.forTier(tier);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(20.r),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: 11.r, vertical: 6.r),
         decoration: BoxDecoration(
-          color: selected ? color.withValues(alpha: 0.22) : AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(20),
+          color:
+              selected ? color.withValues(alpha: 0.22) : AppColors.surfaceElevated,
+          borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
             color: selected ? color : AppColors.border,
             width: selected ? 1.4 : 1.0,
@@ -95,28 +97,28 @@ class _TierChip extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 9,
-              height: 9,
+              width: 9.r,
+              height: 9.r,
               decoration: BoxDecoration(
                 color: color,
                 shape: BoxShape.circle,
               ),
             ),
-            const SizedBox(width: 6),
+            SizedBox(width: 6.r),
             Text(
               tier.label,
               style: TextStyle(
                 color: selected ? AppColors.textPrimary : AppColors.textSecondary,
-                fontSize: 12,
+                fontSize: 12.sp,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            const SizedBox(width: 5),
+            SizedBox(width: 5.r),
             Text(
               CurrencyFormatter.formatBdt(price),
               style: TextStyle(
                 color: selected ? color : AppColors.textMuted,
-                fontSize: 11.5,
+                fontSize: 11.5.sp,
                 fontWeight: FontWeight.w600,
                 fontFeatures: const [FontFeature.tabularFigures()],
               ),
@@ -147,15 +149,15 @@ class _UtilityToggleChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
+      borderRadius: BorderRadius.circular(20.r),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        padding: EdgeInsets.symmetric(horizontal: 10.r, vertical: 6.r),
         decoration: BoxDecoration(
           color: active
               ? activeColor.withValues(alpha: 0.16)
               : AppColors.surfaceElevated,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(20.r),
           border: Border.all(
             color: active ? activeColor : AppColors.border,
           ),
@@ -165,15 +167,15 @@ class _UtilityToggleChip extends StatelessWidget {
           children: [
             Icon(
               icon,
-              size: 14,
+              size: 14.r,
               color: active ? activeColor : AppColors.textSecondary,
             ),
-            const SizedBox(width: 5),
+            SizedBox(width: 5.r),
             Text(
               label,
               style: TextStyle(
                 color: active ? AppColors.textPrimary : AppColors.textSecondary,
-                fontSize: 11.5,
+                fontSize: 11.5.sp,
                 fontWeight: FontWeight.w600,
               ),
             ),
