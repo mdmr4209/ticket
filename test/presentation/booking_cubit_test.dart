@@ -2,13 +2,23 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stageseat/features/booking/presentation/cubit/booking_cubit.dart';
-import 'package:stageseat/features/booking/presentation/cubit/seat_render_store.dart';
-import 'package:stageseat/features/venue/data/datasources/local_venue_datasource.dart';
-import 'package:stageseat/features/venue/data/repositories/live_demand_simulator.dart';
-import 'package:stageseat/features/venue/data/repositories/venue_repository_impl.dart';
-import 'package:stageseat/features/venue/domain/entities/seat_status.dart';
-import 'package:stageseat/features/venue/domain/entities/venue.dart';
+import 'package:stageseat/data/data_sources/local/local_venue_datasource.dart';
+import 'package:stageseat/data/repositories/live_demand_simulator.dart';
+import 'package:stageseat/data/repositories/venue_repository_impl.dart';
+import 'package:stageseat/di/injection_container.dart';
+import 'package:stageseat/domain/entities/seat_status.dart';
+import 'package:stageseat/domain/entities/venue.dart';
+import 'package:stageseat/domain/use_cases/load_venue_use_case.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/booking_cubit.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/seat_render_store.dart';
+
+class _InMemoryVenueRepository extends VenueRepositoryImpl {
+  _InMemoryVenueRepository(this._venue);
+  final Venue _venue;
+
+  @override
+  Future<Venue> loadVenue() async => _venue;
+}
 
 void main() {
   late Venue venue;
@@ -21,7 +31,7 @@ void main() {
   (BookingCubit, StreamController<int?>) createCubit() {
     final controller = StreamController<int?>.broadcast();
     final cubit = BookingCubit(
-      repository: VenueRepositoryImpl(),
+      loadVenueUseCase: LoadVenueUseCase(_InMemoryVenueRepository(venue)),
       renderStore: SeatRenderStore(),
       demandSource: StreamLiveDemandSource(controller.stream),
       random: math.Random(42),
@@ -174,6 +184,26 @@ void main() {
       await Future<void>.delayed(Duration.zero);
       expect(cubit.state.availableCount, availableAfterConfirm);
       expect(cubit.state.activeConflict, isNull);
+    });
+
+    test('InjectionContainer resolves BookingCubit and UseCases via get_it', () async {
+      final controller = StreamController<int?>.broadcast();
+      await InjectionContainer.reset();
+      InjectionContainer.init(
+        venueRepository: _InMemoryVenueRepository(venue),
+        demandSource: StreamLiveDemandSource(controller.stream),
+      );
+
+      final cubit = sl<BookingCubit>();
+      addTearDown(() async {
+        await cubit.close();
+        await controller.close();
+        await InjectionContainer.reset();
+      });
+
+      await Future<void>.delayed(Duration.zero);
+      expect(cubit.state.isVenueLoaded, isTrue);
+      expect(cubit.state.totalSeatCount, 2880);
     });
   });
 }

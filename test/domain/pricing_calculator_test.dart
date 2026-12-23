@@ -1,9 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stageseat/core/utils/currency_formatter.dart';
-import 'package:stageseat/features/venue/domain/entities/seat.dart';
-import 'package:stageseat/features/venue/domain/entities/seat_status.dart';
-import 'package:stageseat/features/venue/domain/entities/seat_tier.dart';
-import 'package:stageseat/features/venue/domain/services/pricing_calculator.dart';
+import 'package:stageseat/domain/entities/seat.dart';
+import 'package:stageseat/domain/entities/seat_status.dart';
+import 'package:stageseat/domain/entities/seat_tier.dart';
+import 'package:stageseat/domain/services/pricing_calculator.dart';
 
 void main() {
   const calculator = PricingCalculator();

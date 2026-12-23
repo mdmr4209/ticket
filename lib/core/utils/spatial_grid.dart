@@ -1,4 +1,4 @@
-import 'package:stageseat/features/venue/domain/entities/seat.dart';
+import 'package:stageseat/domain/entities/seat.dart';
 
 /// Uniform 2D spatial hash grid enabling O(1) hit-testing across ~2,900 seats.
 ///

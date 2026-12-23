@@ -1,11 +1,11 @@
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stageseat/core/utils/spatial_grid.dart';
-import 'package:stageseat/features/venue/data/datasources/local_venue_datasource.dart';
-import 'package:stageseat/features/venue/domain/entities/seat_status.dart';
-import 'package:stageseat/features/venue/domain/entities/seat_tier.dart';
-import 'package:stageseat/features/venue/domain/services/adjacent_seat_finder.dart';
-import 'package:stageseat/features/venue/domain/services/sightline_calculator.dart';
+import 'package:stageseat/data/data_sources/local/local_venue_datasource.dart';
+import 'package:stageseat/domain/entities/seat_status.dart';
+import 'package:stageseat/domain/entities/seat_tier.dart';
+import 'package:stageseat/domain/services/adjacent_seat_finder.dart';
+import 'package:stageseat/domain/services/sightline_calculator.dart';
 
 void main() {
   late String rawVenueJson;

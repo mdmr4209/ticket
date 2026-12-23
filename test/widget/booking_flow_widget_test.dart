@@ -3,15 +3,16 @@ import 'dart:io';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stageseat/app/app.dart';
-import 'package:stageseat/features/booking/presentation/cubit/booking_cubit.dart';
-import 'package:stageseat/features/booking/presentation/cubit/performance_overlay_cubit.dart';
-import 'package:stageseat/features/booking/presentation/cubit/seat_render_store.dart';
-import 'package:stageseat/features/booking/presentation/screens/seat_map_screen.dart';
-import 'package:stageseat/features/venue/data/datasources/local_venue_datasource.dart';
-import 'package:stageseat/features/venue/data/repositories/live_demand_simulator.dart';
-import 'package:stageseat/features/venue/data/repositories/venue_repository_impl.dart';
-import 'package:stageseat/features/venue/domain/entities/venue.dart';
+import 'package:stageseat/data/data_sources/local/local_venue_datasource.dart';
+import 'package:stageseat/data/repositories/live_demand_simulator.dart';
+import 'package:stageseat/data/repositories/venue_repository_impl.dart';
+import 'package:stageseat/domain/entities/venue.dart';
+import 'package:stageseat/domain/use_cases/load_venue_use_case.dart';
+import 'package:stageseat/presentation/feature/app/app.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/booking_cubit.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/performance_overlay_cubit.dart';
+import 'package:stageseat/presentation/feature/booking/cubit/seat_render_store.dart';
+import 'package:stageseat/presentation/navigation/route_path.dart';
 
 class _SyncVenueRepository extends VenueRepositoryImpl {
   _SyncVenueRepository(this._venue);
@@ -30,10 +31,10 @@ void main() {
   });
 
   (Widget, BookingCubit, PerformanceOverlayCubit, StreamController<int?>)
-      buildTestApp({Widget? home}) {
+      buildTestApp({String initialRoute = RoutePath.event}) {
     final controller = StreamController<int?>.broadcast();
     final cubit = BookingCubit(
-      repository: _SyncVenueRepository(venue),
+      loadVenueUseCase: LoadVenueUseCase(_SyncVenueRepository(venue)),
       renderStore: SeatRenderStore(),
       demandSource: StreamLiveDemandSource(controller.stream),
       random: math.Random(7),
@@ -45,7 +46,7 @@ void main() {
     final app = StageSeatApp(
       bookingCubit: cubit,
       performanceOverlayCubit: perfCubit,
-      home: home,
+      initialRoute: initialRoute,
     );
     return (app, cubit, perfCubit, controller);
   }
@@ -135,7 +136,7 @@ void main() {
   testWidgets('renders side-by-side layout on tablet width and full-map + sheet on phone width',
       (tester) async {
     final (app, cubit, perfCubit, controller) =
-        buildTestApp(home: const SeatMapScreen());
+        buildTestApp(initialRoute: RoutePath.seatMap);
     addTearDown(() async {
       await cubit.close();
       await perfCubit.close();

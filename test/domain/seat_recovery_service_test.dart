@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:stageseat/features/venue/domain/entities/seat.dart';
-import 'package:stageseat/features/venue/domain/entities/seat_status.dart';
-import 'package:stageseat/features/venue/domain/entities/seat_tier.dart';
-import 'package:stageseat/features/venue/domain/services/seat_recovery_service.dart';
+import 'package:stageseat/domain/entities/seat.dart';
+import 'package:stageseat/domain/entities/seat_status.dart';
+import 'package:stageseat/domain/entities/seat_tier.dart';
+import 'package:stageseat/domain/services/seat_recovery_service.dart';
 
 void main() {
   const service = SeatRecoveryService();

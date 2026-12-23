@@ -4,9 +4,10 @@ High-performance concert seat booking app for **Echoes of Dhaka Live** at Bashun
 
 ## Key Highlights
 - **Instant Launch (No Full-Screen Loaders)**: Event page renders at frame 0 while `assets/data/stageseat-venue.json` (2,880 seats) parses off the UI thread via `Isolate.run`.
-- **Clean Architecture (`Cubit` + `Stream`)**:
-  - `LiveDemandSource` (`Stream<int?>`) emits a tick every 2–4 s in production (`LiveDemandSimulator`) and accepts a deterministic `StreamController<int?>` in tests (`StreamLiveDemandSource`).
-  - `BookingCubit` handles selection, pricing, atomic conflict recovery (monotonic `eventId`), and ticket confirmation, canceling all subscriptions cleanly in `close()`.
+- **Layer-First Clean Architecture (`core/`, `data/`, `di/`, `domain/`, `presentation/`)**:
+  - **Dependency Injection (`get_it`)**: `InjectionContainer` (`lib/di/injection_container.dart`) wires data sources, repositories, domain services, 5 domain `UseCase`s, `SeatRenderStore`, and Cubits.
+  - **Centralized Routing (`go_router`)**: `AppRouter` + `RoutePath` (`lib/presentation/navigation/`) manage typed navigation and custom transitions across Event, Seat Map, Checkout, and Ticket flows.
+  - **State Management (`Cubit` + `Stream`)**: `LiveDemandSource` (`Stream<int?>`) emits a tick every 2–4 s in production (`LiveDemandSimulator`) and accepts a deterministic `StreamController<int?>` in tests (`StreamLiveDemandSource`). `BookingCubit` delegates business rules to domain `UseCase`s, handles atomic conflict recovery (monotonic `eventId`), and cancels all subscriptions cleanly in `close()`.
   - Granular `BlocSelector` scoping ensures 2–4 s live demand ticks only repaint the seat canvas and update the tiny `"open"` counter pill — zero rebuilds of `SeatMapViewport` or `OrderSummaryPanel`.
 - **60 fps Layered `CustomPainter` Seat Map**: Static venue layer + 2,880-seat layer (`canvas.getLocalClipBounds()` viewport culling, pre-allocated `Paint`s, cached 1–36 `TextPainter`s, O(1) `SpatialGrid` hit-testing) + idle-pausing `SeatEffectsPainter`.
 - **Empathetic Seat Conflict Recovery**: Non-blocking recovery banner, pulsing map beacon + dashed connector arc, smart group-preserving replacement suggestion, 1-tap swap, and inline Checkout protection.
